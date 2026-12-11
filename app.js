@@ -164,6 +164,7 @@
   // --------------------------------------------------------------------------
   function renderHeaderProgress() {
     let totalVideos = 0;
+    let totalDurationSec = 0;
     let completedCount = 0;
     let remainingSec = 0;
     let completedQuizzes = 0;
@@ -171,6 +172,7 @@
     COURSE_SECTIONS.forEach((sec) => {
       sec.videos.forEach((v) => {
         totalVideos += 1;
+        totalDurationSec += v.durationSec || 120;
         if (state.completedVideos[v.id]) {
           completedCount += 1;
         } else {
@@ -186,9 +188,16 @@
     const remainingMin = Math.ceil(remainingSec / 60);
 
     document.getElementById("completed-count").textContent = String(completedCount);
+    document.getElementById("total-video-count").textContent = String(totalVideos);
     document.getElementById("completed-percent").textContent = String(percent);
     document.getElementById("quiz-completed-count").textContent = String(completedQuizzes);
     document.getElementById("remaining-minutes").textContent = String(remainingMin);
+
+    const totalMin = Math.ceil(totalDurationSec / 60);
+    const courseVideoTotalEl = document.getElementById("course-video-total");
+    const courseTotalMinutesEl = document.getElementById("course-total-minutes");
+    if (courseVideoTotalEl) courseVideoTotalEl.textContent = String(totalVideos);
+    if (courseTotalMinutesEl) courseTotalMinutesEl.textContent = String(totalMin);
 
     const fillEl = document.getElementById("progress-bar-fill");
     const containerEl = document.getElementById("progress-bar-container");
