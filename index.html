@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AIエージェント完全マスター講座 | dott AI School</title>
-  <link rel="stylesheet" href="./styles.css?v=8">
+  <link rel="stylesheet" href="./styles.css?v=9">
 </head>
 <body>
   <!-- ① トップヘッダーバー -->
@@ -18,7 +18,7 @@
       <div class="header-stats">
         <div class="progress-summary" aria-live="polite">
           <div class="progress-text">
-            <span>進捗: <strong id="completed-count">0</strong>/<strong id="total-video-count">20</strong>動画完了 (<span
+            <span>進捗: <strong id="completed-count">0</strong>/<strong id="total-video-count">10</strong>動画完了 (<span
                 id="completed-percent">0</span>%)</span>
             <span class="divider">|</span>
             <span>クイズ: <strong id="quiz-completed-count">0</strong>/3部完了</span>
@@ -29,19 +29,12 @@
             <div class="progress-bar-fill" id="progress-bar-fill" style="width: 0%"></div>
           </div>
         </div>
-
-        <div class="timer-box">
-          <span class="timer-icon" aria-hidden="true">⏱</span>
-          <span class="timer-display" id="timer-display">60:00</span>
-          <button type="button" class="btn-timer" id="btn-timer-toggle" title="タイマーの開始・一時停止">開始</button>
-          <button type="button" class="btn-timer btn-timer-reset" id="btn-timer-reset" title="タイマーを60分に戻す">リセット</button>
-        </div>
       </div>
     </div>
   </header>
 
   <main class="main-container">
-    <!-- ② ブラウザ上部：メイン再生ステージ（動画プレイヤー / 中項目実践クイズ） -->
+    <!-- ② ブラウザ上部：メイン再生ステージ（動画プレイヤー） -->
     <section class="upper-stage" id="upper-stage" aria-label="学習ステージ">
       <div class="stage-header">
         <div class="stage-badge-row">
@@ -72,44 +65,10 @@
             <button type="button" class="btn-control btn-outline" id="btn-reload-video">
               🔄 再読み込み
             </button>
-            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-control btn-outline" id="btn-open-external">
-              ↗ 別タブで直接動画を開く
-            </a>
           </div>
         </div>
       </div>
 
-      <!-- 中項目実践クイズ表示枠（クイズ選択時に表示） -->
-      <div id="quiz-stage-view" class="quiz-stage-view hidden">
-        <div class="quiz-header-bar">
-          <button type="button" class="btn-control btn-secondary" id="btn-quiz-prev-top">
-            ◀ セクションの動画へ戻る
-          </button>
-        </div>
-
-        <div class="quiz-intro-bar">
-          <p class="quiz-subtitle" id="quiz-subtitle"></p>
-          <div class="quiz-score-status" id="quiz-score-status"></div>
-        </div>
-
-        <div id="quiz-questions-container" class="quiz-questions-container">
-          <!-- 4択問題リストがJSで描画されます -->
-        </div>
-
-        <div class="quiz-footer-bar">
-          <button type="button" class="btn-control btn-secondary" id="btn-quiz-prev">
-            ◀ セクションの動画へ戻る
-          </button>
-          <div class="quiz-footer-actions">
-            <button type="button" class="btn-control btn-outline" id="btn-quiz-reset-all">
-              すべて最初から解き直す
-            </button>
-            <button type="button" class="btn-control btn-primary" id="btn-quiz-next-section">
-              次のセクションへ進む ▶
-            </button>
-          </div>
-        </div>
-      </div>
     </section>
 
     <!-- ③ ブラウザ下部：「コースの内容」（Udemy風アコーディオンリスト・全4セクション） -->
@@ -117,7 +76,7 @@
       <div class="course-content-header">
         <div>
           <h2 class="section-heading">コースの内容</h2>
-          <p class="course-meta">5セクション • <span id="course-video-total">20</span>本の動画 + 3つの実践理解度クイズ • 合計約<span
+          <p class="course-meta"><span id="course-video-total">10</span>本の動画 • 合計約<span
               id="course-total-minutes">42</span>分</p>
         </div>
         <div class="course-header-actions">
@@ -188,7 +147,7 @@
                 <ul class="trouble-list">
                   <li><strong>🔇 音が出ない・小さいとき：</strong> メニューバー右上の「サウンド（スピーカーアイコン）」またはシステム設定から、出力先が「ヘッドフォン（外部ヘッドフォン）」になっているか確認してください。</li>
                   <li><strong>🔍 画面を大きく見たいとき：</strong> 動画プレイヤー右下の全画面ボタンを押すか、ブラウザの表示倍率（Command + <code>+</code>）で調整してください。</li>
-                  <li><strong>🔄 再生が止まる・読み込めないとき：</strong> プレイヤー下の <strong>[🔄 再読み込み]</strong> または <strong>[↗ 別タブで直接動画を開く]</strong> をクリックしてください。</li>
+                  <li><strong>🔄 再生が止まる・読み込めないとき：</strong> プレイヤー下の <strong>[🔄 再読み込み]</strong> をクリックしてください。</li>
                 </ul>
               </div>
 
@@ -196,7 +155,7 @@
                 <ul class="trouble-list">
                   <li><strong>🔇 音が出ない・小さいとき：</strong> 画面右下のタスクバーにあるスピーカーアイコンをクリックし、出力デバイスが接続したイヤホン（ヘッドホン）になっているか確認してください。</li>
                   <li><strong>🔍 画面を大きく見たいとき：</strong> 動画プレイヤー右下の全画面ボタンを押すか、ブラウザの表示倍率（Ctrl + <code>+</code>）で調整してください。</li>
-                  <li><strong>🔄 再生が止まる・読み込めないとき：</strong> プレイヤー下の <strong>[🔄 再読み込み]</strong> または <strong>[↗ 別タブで直接動画を開く]</strong> をクリックしてください。</li>
+                  <li><strong>🔄 再生が止まる・読み込めないとき：</strong> プレイヤー下の <strong>[🔄 再読み込み]</strong> をクリックしてください。</li>
                 </ul>
               </div>
             </div>
@@ -206,6 +165,18 @@
         <!-- セクション1〜3は data.js から動的にレンダリングされます -->
         <div id="dynamic-sections-container"></div>
       </div>
+    </section>
+
+    <!-- ④ 「実践理解度クイズ」（コースの内容とは独立したセクション） -->
+    <section class="course-content-section" id="quiz-section" aria-labelledby="quiz-section-heading">
+      <div class="course-content-header">
+        <div>
+          <h2 class="section-heading" id="quiz-section-heading">実践理解度クイズ</h2>
+        </div>
+      </div>
+
+      <!-- クイズ一覧のアコーディオンは data.js から動的にレンダリングされます -->
+      <div class="accordion-list" id="quiz-list"></div>
     </section>
   </main>
 
@@ -235,6 +206,6 @@
   </div>
 
   <script src="./data.js?v=8"></script>
-  <script src="./app.js?v=8"></script>
+  <script src="./app.js?v=11"></script>
 </body>
 </html>

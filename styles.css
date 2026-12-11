@@ -153,59 +153,6 @@ img {
   transition: width 0.25s ease;
 }
 
-.timer-box {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background-color: var(--bg-dark-elevated);
-  padding: 4px 10px;
-  border-radius: var(--radius-md);
-  border: 1px solid #4b5563;
-}
-
-.timer-icon {
-  font-size: 1.1rem;
-}
-
-.timer-display {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: #fbbf24;
-  min-width: 56px;
-  text-align: center;
-}
-
-.timer-display.timer-warning {
-  color: #f87171;
-}
-
-.btn-timer {
-  min-height: 44px;
-  padding: 6px 14px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #ffffff;
-  background-color: var(--primary);
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.btn-timer:hover {
-  background-color: var(--primary-hover);
-}
-
-.btn-timer-reset {
-  background-color: transparent;
-  border: 1px solid #6b7280;
-  color: #d1d5db;
-}
-
-.btn-timer-reset:hover {
-  background-color: #374151;
-}
-
 /* --------------------------------------------------------------------------
    メインコンテナ
    -------------------------------------------------------------------------- */
@@ -418,29 +365,28 @@ img {
   color: var(--text-primary);
 }
 
-.btn-outline.is-disabled-link {
-  opacity: 0.5;
-  pointer-events: none;
-}
-
 /* --------------------------------------------------------------------------
-   中項目 実践理解度クイズステージ
+   中項目 実践理解度クイズ（アコーディオン内）
    -------------------------------------------------------------------------- */
 .hidden {
   display: none !important;
 }
 
-.quiz-stage-view {
+.quiz-panel {
   padding: 20px;
   background-color: var(--bg-surface);
 }
 
-.quiz-header-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  margin-bottom: 14px;
+.quiz-entry + .quiz-entry {
+  border-top: 1px solid var(--border-light);
+}
+
+.quiz-entry .accordion-chevron {
+  display: inline-block;
+}
+
+.quiz-entry:not(.is-open) .accordion-chevron {
+  transform: rotate(-90deg);
 }
 
 .quiz-intro-bar {
@@ -1162,32 +1108,6 @@ img {
   color: #ffffff;
 }
 
-.btn-row-external {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 6px 10px;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  background-color: #f9fafb;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.btn-row-external:hover {
-  background-color: #e5e7eb;
-  color: var(--text-primary);
-}
-
-.btn-row-external.is-disabled-link {
-  opacity: 0.4;
-  pointer-events: none;
-}
-
 .row-duration {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.92rem;
@@ -1297,7 +1217,7 @@ img {
     flex: 1 1 calc(50% - 6px);
   }
 
-  .quiz-stage-view {
+  .quiz-panel {
     padding: 16px;
   }
 
@@ -1355,13 +1275,8 @@ img {
     align-items: stretch;
   }
 
-  .timer-box {
-    justify-content: space-between;
-  }
-
   .nav-buttons-group .btn-control,
   .utility-buttons-group .btn-control,
-  .quiz-header-bar .btn-control,
   .quiz-footer-bar > .btn-control,
   .quiz-footer-actions .btn-control {
     flex: 1 1 100%;
