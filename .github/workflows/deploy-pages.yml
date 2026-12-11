@@ -30,6 +30,9 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html styles.css data.js app.js _site/
+          if [ -d images ]; then
+            cp -r images _site/
+          fi
           if [ -d videos ]; then
             cp -r videos _site/
           fi
