@@ -51,6 +51,20 @@
 
   let timerIntervalId = null;
 
+  // レトロシューティングクイズ状態
+  const shooterState = {
+    isOpen: false,
+    pool: [],
+    queue: [],
+    current: null,
+    streak: 0,
+    bestStreak: 0,
+    totalKills: 0,
+    round: 0,
+    locked: false,
+    commTimerId: null
+  };
+
   // --------------------------------------------------------------------------
   // localStorage 読み書き
   // --------------------------------------------------------------------------
@@ -166,6 +180,249 @@
       }
     }
     return null;
+  }
+
+  function shuffleArray(arr) {
+    const cloned = [...arr];
+    for (let i = cloned.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cloned[i], cloned[j]] = [cloned[j], cloned[i]];
+    }
+    return cloned;
+  }
+
+  function buildShooterQuestionPool() {
+    const questions = [];
+    COURSE_SECTIONS.forEach((sec) => {
+      if (!sec.quiz || !Array.isArray(sec.quiz.questions)) return;
+      sec.quiz.questions.forEach((q) => {
+        questions.push({
+          sectionId: sec.id,
+          sectionLabel: sec.partLabel,
+          sectionTitle: sec.title,
+          quizId: sec.quiz.id,
+          quizTitle: sec.quiz.title,
+          question: q
+        });
+      });
+    });
+    return questions;
+  }
+
+  function ensureShooterQueue() {
+    if (shooterState.queue.length > 0) return;
+    shooterState.queue = shuffleArray(shooterState.pool);
+  }
+
+  function getCurrentShooterElements() {
+    return {
+      modal: document.getElementById("shooter-game-modal"),
+      modalInner: document.querySelector("#shooter-game-modal .shooter-modal-inner"),
+      sourceEl: document.getElementById("shooter-source"),
+      questionEl: document.getElementById("shooter-question-text"),
+      enemyListEl: document.getElementById("shooter-enemy-list"),
+      logEl: document.getElementById("shooter-battle-log"),
+      nextBtn: document.getElementById("btn-shooter-next"),
+      streakEl: document.getElementById("shooter-streak"),
+      bestStreakEl: document.getElementById("shooter-best-streak"),
+      totalKillsEl: document.getElementById("shooter-total-kills"),
+      roundEl: document.getElementById("shooter-round")
+    };
+  }
+
+  function renderShooterHud() {
+    const { streakEl, bestStreakEl, totalKillsEl, roundEl } = getCurrentShooterElements();
+    if (streakEl) streakEl.textContent = String(shooterState.streak);
+    if (bestStreakEl) bestStreakEl.textContent = String(shooterState.bestStreak);
+    if (totalKillsEl) totalKillsEl.textContent = String(shooterState.totalKills);
+    if (roundEl) roundEl.textContent = String(shooterState.round);
+  }
+
+  function showShooterComm(speaker, icon, text, durationMs) {
+    const commWindow = document.getElementById("shooter-comm-window");
+    const commSpeaker = document.getElementById("shooter-comm-speaker");
+    const commIcon = document.getElementById("shooter-comm-icon");
+    const commText = document.getElementById("shooter-comm-text");
+    if (!commWindow || !commSpeaker || !commIcon || !commText) return;
+
+    commSpeaker.textContent = speaker;
+    commIcon.textContent = icon;
+    commText.textContent = text;
+    commWindow.classList.add("is-active");
+
+    if (shooterState.commTimerId) {
+      clearTimeout(shooterState.commTimerId);
+    }
+
+    shooterState.commTimerId = setTimeout(() => {
+      commWindow.classList.remove("is-active");
+      shooterState.commTimerId = null;
+    }, durationMs || 2800);
+  }
+
+  function setShooterLog(message, type) {
+    const { logEl } = getCurrentShooterElements();
+    if (!logEl) return;
+    logEl.textContent = message;
+    logEl.classList.remove("is-success", "is-fail");
+    if (type === "success") logEl.classList.add("is-success");
+    if (type === "fail") logEl.classList.add("is-fail");
+  }
+
+  function renderShooterQuestion() {
+    ensureShooterQueue();
+    shooterState.current = shooterState.queue.shift() || null;
+    shooterState.locked = false;
+    shooterState.round += 1;
+
+    const {
+      modalInner,
+      sourceEl,
+      questionEl,
+      enemyListEl,
+      nextBtn
+    } = getCurrentShooterElements();
+
+    if (!shooterState.current || !enemyListEl || !questionEl) {
+      setShooterLog("出題できる問題が見つかりませんでした。", "fail");
+      return;
+    }
+
+    if (modalInner) {
+      modalInner.classList.remove("is-counterattack");
+    }
+
+    const { sectionLabel, sectionTitle, quizTitle, question } = shooterState.current;
+    if (sourceEl) {
+      sourceEl.textContent = `MISSION SOURCE: ${sectionLabel} ${sectionTitle} / ${quizTitle}`;
+    }
+    questionEl.textContent = question.question;
+
+    enemyListEl.innerHTML = question.choices
+      .map((choice) => {
+        return `
+          <button type="button" class="enemy-choice-btn" data-shooter-choice="${escapeHtml(choice.label)}">
+            <span class="enemy-label">${escapeHtml(choice.label)}</span>
+            <span class="enemy-ship-row">
+              <span class="plane plane--enemy" aria-hidden="true">
+                <span class="plane-body"></span>
+                <span class="plane-wing wing-left"></span>
+                <span class="plane-wing wing-right"></span>
+                <span class="plane-tail"></span>
+                <span class="plane-nose"></span>
+              </span>
+              <span class="enemy-ship">敵機 ${escapeHtml(choice.label)}</span>
+            </span>
+            <span class="enemy-text">${escapeHtml(choice.text)}</span>
+          </button>
+        `;
+      })
+      .join("");
+
+    if (nextBtn) {
+      nextBtn.disabled = true;
+      nextBtn.textContent = "次の敵編隊へ";
+    }
+
+    setShooterLog("交戦開始。正しい敵機をロックオンして発砲してください。", null);
+    renderShooterHud();
+
+    if (shooterState.round === 1) {
+      showShooterComm("作戦管制 ペッピー", "🐰", "敵編隊を確認。正解の敵機だけを狙って！", 3200);
+    } else if (shooterState.round % 4 === 0) {
+      showShooterComm("僚機 ファルコ", "🦅", "いい感じだ。落ち着いて次も当てようぜ！", 2600);
+    }
+  }
+
+  function openShooterGameModal() {
+    const { modal } = getCurrentShooterElements();
+    if (!modal) return;
+
+    shooterState.pool = buildShooterQuestionPool();
+    shooterState.queue = [];
+
+    if (shooterState.pool.length === 0) {
+      setShooterLog("クイズデータが見つからないため、出撃できません。", "fail");
+      return;
+    }
+
+    shooterState.isOpen = true;
+    shooterState.streak = 0;
+    shooterState.round = 0;
+    modal.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+
+    renderShooterHud();
+    renderShooterQuestion();
+    showShooterComm("作戦管制 ペッピー", "🐰", "ミッション開始。焦らず正しい選択肢を撃墜していこう。", 3400);
+  }
+
+  function closeShooterGameModal() {
+    const { modal } = getCurrentShooterElements();
+    if (!modal || modal.classList.contains("hidden")) return;
+    shooterState.isOpen = false;
+    if (shooterState.commTimerId) {
+      clearTimeout(shooterState.commTimerId);
+      shooterState.commTimerId = null;
+    }
+    const commWindow = document.getElementById("shooter-comm-window");
+    if (commWindow) commWindow.classList.remove("is-active");
+    modal.classList.add("hidden");
+    document.body.style.overflow = "";
+  }
+
+  function handleShooterAnswer(selectedChoice) {
+    if (!shooterState.current || shooterState.locked) return;
+
+    shooterState.locked = true;
+    const { question } = shooterState.current;
+    const isCorrect = selectedChoice === question.correct;
+
+    const { enemyListEl, nextBtn, modalInner } = getCurrentShooterElements();
+    const enemyButtons = enemyListEl ? enemyListEl.querySelectorAll(".enemy-choice-btn") : [];
+
+    enemyButtons.forEach((btn) => {
+      const label = btn.getAttribute("data-shooter-choice");
+      btn.disabled = true;
+      if (label === selectedChoice) {
+        btn.classList.add("is-targeted");
+      }
+      if (isCorrect && label === question.correct) {
+        btn.classList.add("is-destroyed");
+      }
+      if (!isCorrect && label === question.correct) {
+        btn.classList.add("is-counter");
+      }
+    });
+
+    if (isCorrect) {
+      shooterState.streak += 1;
+      shooterState.totalKills += 1;
+      shooterState.bestStreak = Math.max(shooterState.bestStreak, shooterState.streak);
+      setShooterLog(
+        `💥 撃墜成功！連続撃墜 ${shooterState.streak}。${question.explanation}`,
+        "success"
+      );
+      if (shooterState.streak > 0 && shooterState.streak % 3 === 0) {
+        showShooterComm("僚機 フォックス", "🦊", `ナイス！${shooterState.streak}連続撃墜だ！`, 2200);
+      }
+    } else {
+      shooterState.streak = 0;
+      if (modalInner) {
+        modalInner.classList.add("is-counterattack");
+      }
+      setShooterLog(
+        `⚠ 反撃を受けた！正解は ${question.correct}。${question.explanation}`,
+        "fail"
+      );
+      showShooterComm("作戦管制 ペッピー", "🐰", `正解は ${question.correct} だ。次は確実にいこう。`, 2600);
+    }
+
+    renderShooterHud();
+    if (nextBtn) {
+      nextBtn.disabled = false;
+      nextBtn.textContent = "次の敵編隊へ進む ▶";
+    }
   }
 
   // --------------------------------------------------------------------------
@@ -734,6 +991,42 @@
       renderCourseSections();
     });
 
+    const launchSortieBtn = document.getElementById("btn-launch-sortie");
+    if (launchSortieBtn) {
+      launchSortieBtn.addEventListener("click", () => {
+        window.location.href = "./star_quiz_64.html";
+      });
+    }
+
+    const shooterModal = document.getElementById("shooter-game-modal");
+    const shooterCloseBtn = document.getElementById("btn-shooter-close");
+    const shooterNextBtn = document.getElementById("btn-shooter-next");
+
+    if (shooterCloseBtn) {
+      shooterCloseBtn.addEventListener("click", closeShooterGameModal);
+    }
+
+    if (shooterModal) {
+      shooterModal.addEventListener("click", (e) => {
+        if (e.target === shooterModal) {
+          closeShooterGameModal();
+          return;
+        }
+
+        const choiceBtn = e.target.closest(".enemy-choice-btn");
+        if (choiceBtn) {
+          const choice = choiceBtn.getAttribute("data-shooter-choice");
+          handleShooterAnswer(choice);
+        }
+      });
+    }
+
+    if (shooterNextBtn) {
+      shooterNextBtn.addEventListener("click", () => {
+        renderShooterQuestion();
+      });
+    }
+
     // 動的セクション内のクリック委譲（アコーディオン開閉・動画選択・チェック切替）
     document.getElementById("dynamic-sections-container").addEventListener("click", (e) => {
       const toggleSectionBtn = e.target.closest("[data-toggle-section]");
@@ -1077,6 +1370,7 @@
     }
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        closeShooterGameModal();
         closeGuideImageModal();
       }
     });

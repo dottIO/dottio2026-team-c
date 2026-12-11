@@ -695,6 +695,25 @@ img {
   text-decoration: underline;
 }
 
+.btn-launch-sortie {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #f59e0b;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+  color: #92400e;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.22);
+}
+
+.btn-launch-sortie:hover {
+  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+  color: #ffffff;
+}
+
 .accordion-list {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -1210,6 +1229,400 @@ img {
 }
 
 /* --------------------------------------------------------------------------
+   レトロシューティングクイズ（スターフォックス64風）
+   -------------------------------------------------------------------------- */
+.shooter-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: radial-gradient(circle at 30% 20%, rgba(59, 130, 246, 0.35), rgba(2, 6, 23, 0.92) 50%),
+    linear-gradient(180deg, rgba(2, 6, 23, 0.98) 0%, rgba(15, 23, 42, 0.98) 100%);
+  padding: 18px;
+  overflow: auto;
+}
+
+.shooter-modal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(148, 163, 184, 0.08) 0,
+    rgba(148, 163, 184, 0.08) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+.shooter-modal-inner {
+  position: relative;
+  max-width: 980px;
+  margin: 0 auto;
+  border-radius: 14px;
+  border: 2px solid #00c6ff;
+  background: linear-gradient(180deg, #031021 0%, #08172e 100%);
+  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.5);
+  padding: 18px;
+  color: #e2e8f0;
+}
+
+.shooter-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.shooter-brand {
+  font-family: "Trebuchet MS", "Arial Black", sans-serif;
+  letter-spacing: 0.08em;
+  color: #d7f4ff;
+  text-shadow: 0 0 10px rgba(0, 198, 255, 0.65);
+  font-size: 1.08rem;
+  font-weight: 900;
+}
+
+.btn-shooter-close {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #475569;
+  background-color: #1e293b;
+  color: #e2e8f0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-shooter-close:hover {
+  background-color: #334155;
+}
+
+.shooter-hud {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #334155;
+  background-color: rgba(15, 23, 42, 0.8);
+  border-radius: 999px;
+  padding: 6px 12px;
+  color: #93c5fd;
+  font-size: 0.92rem;
+  font-weight: 700;
+  box-shadow: inset 0 0 8px rgba(0, 198, 255, 0.16);
+}
+
+.shooter-mission-panel {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, rgba(6, 22, 44, 0.9) 0%, rgba(3, 12, 24, 0.92) 100%);
+  border: 1px solid rgba(0, 229, 255, 0.45);
+}
+
+.shooter-source {
+  margin: 0 0 8px;
+  color: #60a5fa;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.shooter-question {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 1.15rem;
+  line-height: 1.55;
+}
+
+.shooter-comm-window {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(4, 22, 44, 0.9), rgba(2, 10, 24, 0.92));
+  border: 1px solid rgba(0, 229, 255, 0.56);
+  box-shadow: 0 0 18px rgba(0, 229, 255, 0.2), inset 0 0 10px rgba(0, 229, 255, 0.1);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.shooter-comm-window.is-active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.shooter-comm-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  border: 1px solid #00e5ff;
+  background-color: #031528;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.shooter-comm-icon {
+  font-size: 1.4rem;
+}
+
+.shooter-comm-content {
+  min-width: 0;
+}
+
+.shooter-comm-speaker {
+  margin: 0 0 3px;
+  color: #00ffaa;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  font-weight: 800;
+}
+
+.shooter-comm-text {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.shooter-battlefield {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.enemy-choice-btn {
+  min-height: 120px;
+  border-radius: var(--radius-md);
+  border: 2px solid #334155;
+  background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
+  color: #e2e8f0;
+  text-align: left;
+  padding: 12px;
+  cursor: crosshair;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.enemy-choice-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #60a5fa;
+  box-shadow: 0 8px 18px rgba(59, 130, 246, 0.22);
+}
+
+.enemy-choice-btn:disabled {
+  cursor: default;
+}
+
+.enemy-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: #1d4ed8;
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 800;
+  margin-right: 8px;
+}
+
+.enemy-ship-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+
+.enemy-ship {
+  display: inline-block;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.plane {
+  position: relative;
+  width: 34px;
+  height: 18px;
+  display: inline-block;
+}
+
+.plane-body {
+  position: absolute;
+  left: 3px;
+  top: 6px;
+  width: 20px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: #93c5fd;
+  border: 1px solid #bfdbfe;
+}
+
+.plane-nose {
+  position: absolute;
+  right: 3px;
+  top: 6px;
+  width: 0;
+  height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 9px solid #60a5fa;
+}
+
+.plane-wing {
+  position: absolute;
+  width: 10px;
+  height: 5px;
+  background-color: #dbeafe;
+  border: 1px solid #bfdbfe;
+  border-radius: 2px;
+}
+
+.plane-wing.wing-left {
+  left: 10px;
+  top: 1px;
+  transform: skewX(-18deg);
+}
+
+.plane-wing.wing-right {
+  left: 10px;
+  bottom: 1px;
+  transform: skewX(18deg);
+}
+
+.plane-tail {
+  position: absolute;
+  left: 1px;
+  top: 4px;
+  width: 0;
+  height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-right: 8px solid #93c5fd;
+}
+
+.plane--enemy .plane-body,
+.plane--enemy .plane-tail {
+  background-color: #fca5a5;
+  border-color: #fecaca;
+}
+
+.plane--enemy .plane-nose {
+  border-left-color: #ef4444;
+}
+
+.plane--enemy .plane-wing {
+  background-color: #fee2e2;
+  border-color: #fecaca;
+}
+
+.enemy-text {
+  display: block;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+.enemy-choice-btn.is-targeted {
+  border-color: #f97316;
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.28);
+}
+
+.enemy-choice-btn.is-destroyed {
+  border-color: #22c55e;
+  background: linear-gradient(160deg, #052e16 0%, #14532d 100%);
+}
+
+.enemy-choice-btn.is-destroyed .enemy-ship {
+  animation: explodeShip 0.45s ease;
+}
+
+.enemy-choice-btn.is-counter {
+  border-color: #ef4444;
+  background: linear-gradient(160deg, #450a0a 0%, #7f1d1d 100%);
+}
+
+.shooter-battle-log {
+  margin-top: 14px;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 1px solid #334155;
+  border-radius: var(--radius-md);
+  background-color: rgba(15, 23, 42, 0.8);
+  color: #e2e8f0;
+  font-size: 0.96rem;
+  line-height: 1.55;
+}
+
+.shooter-battle-log.is-success {
+  border-color: #22c55e;
+  color: #bbf7d0;
+}
+
+.shooter-battle-log.is-fail {
+  border-color: #ef4444;
+  color: #fecaca;
+}
+
+.shooter-footer {
+  margin-top: 14px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-shooter-next {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #60a5fa;
+  background-color: #1d4ed8;
+  color: #ffffff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-shooter-next:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-shooter-next:hover:not(:disabled) {
+  background-color: #2563eb;
+}
+
+.shooter-modal-inner.is-counterattack {
+  animation: counterAttackShake 0.38s ease;
+}
+
+@keyframes explodeShip {
+  0% { transform: scale(1); filter: brightness(1); }
+  30% { transform: scale(1.15); filter: brightness(1.5); }
+  100% { transform: scale(0.9); filter: brightness(0.8); }
+}
+
+@keyframes counterAttackShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+/* --------------------------------------------------------------------------
    フッター
    -------------------------------------------------------------------------- */
 .site-footer {
@@ -1348,6 +1761,33 @@ img {
     padding: 14px 16px 16px;
   }
 
+  .course-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .btn-launch-sortie {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .shooter-modal {
+    padding: 10px;
+  }
+
+  .shooter-modal-inner {
+    padding: 12px;
+  }
+
+  .shooter-question {
+    font-size: 1.04rem;
+  }
+
+  .shooter-battlefield {
+    grid-template-columns: 1fr;
+  }
+
   .row-left {
     min-width: 0;
     flex: 1 1 100%;
@@ -1406,5 +1846,15 @@ img {
   .btn-row-play {
     flex: 1;
     text-align: center;
+  }
+
+  .shooter-topbar {
+    flex-wrap: wrap;
+  }
+
+  .btn-shooter-close,
+  .btn-shooter-next {
+    width: 100%;
+    justify-content: center;
   }
 }
