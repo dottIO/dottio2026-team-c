@@ -5,7 +5,7 @@
  * 下記の DRIVE_VIDEOS オブジェクトの各ID（"01"〜"20"）に、
  * Googleドライブの共有URL（例: "https://drive.google.com/file/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ/view?usp=sharing"）
  * またはファイルID（例: "1aBcDeFgHiJkLmNoPqRsTuVwXyZ"）を設定してください。
- * サイト側で自動的に埋め込み再生用（/preview）と別タブ直リンク用（/view）に変換します。
+ * サイト側で自動的に埋め込み再生用（/preview）に変換します。
  */
 
 const DRIVE_VIDEOS = {
