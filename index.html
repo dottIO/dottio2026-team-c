@@ -18,7 +18,8 @@
       <div class="header-stats">
         <div class="progress-summary" aria-live="polite">
           <div class="progress-text">
-            <span>進捗: <strong id="completed-count">0</strong>/20動画完了 (<span id="completed-percent">0</span>%)</span>
+            <span>進捗: <strong id="completed-count">0</strong>/<strong id="total-video-count">20</strong>動画完了 (<span
+                id="completed-percent">0</span>%)</span>
             <span class="divider">|</span>
             <span>クイズ: <strong id="quiz-completed-count">0</strong>/3部完了</span>
             <span class="divider">|</span>
@@ -44,7 +45,7 @@
     <section class="upper-stage" id="upper-stage" aria-label="学習ステージ">
       <div class="stage-header">
         <div class="stage-badge-row">
-          <span class="stage-section-badge" id="stage-section-badge">セクション1（第1部）：AIエージェントとは</span>
+          <span class="stage-section-badge" id="stage-section-badge">セクション1：AIエージェントとは</span>
           <span class="stage-status-badge" id="stage-status-badge">未完了</span>
         </div>
         <h2 class="stage-title" id="stage-title">再生中：01 AIエージェントの定義</h2>
@@ -100,9 +101,6 @@
             ◀ セクションの動画へ戻る
           </button>
           <div class="quiz-footer-actions">
-            <button type="button" class="btn-control btn-outline" id="btn-quiz-retry-wrong">
-              🔄 間違えた問題だけ解き直す
-            </button>
             <button type="button" class="btn-control btn-outline" id="btn-quiz-reset-all">
               すべて最初から解き直す
             </button>
@@ -119,7 +117,8 @@
       <div class="course-content-header">
         <div>
           <h2 class="section-heading">コースの内容</h2>
-          <p class="course-meta">4セクション • 20本の動画 + 3つの実践理解度クイズ • 合計約42分</p>
+          <p class="course-meta">5セクション • <span id="course-video-total">20</span>本の動画 + 3つの実践理解度クイズ • 合計約<span
+              id="course-total-minutes">42</span>分</p>
         </div>
         <div class="course-header-actions">
           <button type="button" class="btn-text-action" id="btn-expand-all">すべて展開</button>
@@ -152,7 +151,7 @@
                   role="button"
                   tabindex="0"
                   title="タップ（クリック）またはピンチアウトで全画面拡大表示"
-                  alt="1. このアプリの使い方（4ステップで進める学習の流れ）：STEP 1 イヤホンを接続し音量を調整、STEP 2 再生ボタンで動画を視聴、STEP 3 視聴完了にして次へを押す、STEP 4 各部の実践理解度クイズを解く"
+                  alt="1. このアプリの使い方（4ステップで進める学習の流れ）：STEP 1 イヤホンを接続し音量を調整、STEP 2 再生で動画を視聴、STEP 3 視聴完了にして次へを押す、STEP 4 各部の実践理解度クイズを解く"
                   class="guide-setup-image"
                 >
                 <p class="guide-image-hint" id="guide-image-hint">
