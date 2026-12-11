@@ -13,7 +13,7 @@
   const COURSE_STATE_KEY = "dott_ai_agent_course_state_v1";
   const INITIAL_TIMER_SEC = 60 * 60; // 60分
 
-  // 全アイテム（動画01〜20＋クイズQ1〜Q3）の順序リストを構築
+  // 全アイテム（全動画 → 全クイズQ1〜Q3）の順序リストを構築
   const SEQUENCE_ITEMS = [];
   COURSE_SECTIONS.forEach((sec) => {
     sec.videos.forEach((v) => {
@@ -26,11 +26,13 @@
         video: v
       });
     });
+  });
+  COURSE_SECTIONS.forEach((sec) => {
     if (sec.quiz) {
       SEQUENCE_ITEMS.push({
         type: "quiz",
         id: sec.quiz.id,
-        sectionId: sec.id,
+        sectionId: "secQuiz",
         partLabel: sec.partLabel,
         sectionTitle: sec.title,
         quiz: sec.quiz
@@ -43,7 +45,7 @@
     activeItemId: "01",
     completedVideos: {}, // { "01": true, ... }
     quizAnswers: {}, // { "Q1": { "q1-1": "B", ... }, ... }
-    openSections: { sec0: true, sec1: true, sec2: true, sec3: true },
+    openSections: { sec0: true, sec1: true, sec2: true, sec3: true, secQuiz: true },
     timerRemainingSec: INITIAL_TIMER_SEC,
     timerRunning: false
   };
@@ -271,7 +273,7 @@
       const btnCompleteNext = document.getElementById("btn-complete-next");
       if (nextItem) {
         if (nextItem.type === "quiz") {
-          btnCompleteNext.textContent = `✓ 視聴完了にして「🎓 ${nextItem.partLabel}クイズ」へ進む ▶`;
+          btnCompleteNext.textContent = `✓ 視聴完了にして「${nextItem.partLabel}クイズ」へ進む ▶`;
         } else {
           btnCompleteNext.textContent = `✓ 視聴完了にして次の動画（${nextItem.id}）へ ▶`;
         }
@@ -299,7 +301,7 @@
       const score = getQuizScore(quiz);
       const completed = isQuizCompleted(quiz);
 
-      titleEl.textContent = `🎓 ${quiz.title}`;
+      titleEl.textContent = `${quiz.title}`;
       statusBadgeEl.textContent = completed
         ? `✓ 全問回答済み（正解 ${score.correct}/${score.total}問）`
         : `回答中（${score.answered}/${score.total}問）`;
@@ -310,15 +312,29 @@
 
       renderQuizQuestions(quiz);
 
+      const prevQuizLabel = prevItem
+        ? prevItem.type === "quiz"
+          ? `◀ 前のクイズ（${prevItem.partLabel}）へ戻る`
+          : "◀ 動画一覧の最後へ戻る"
+        : "◀ 戻る";
       const btnQuizPrev = document.getElementById("btn-quiz-prev");
-      if (btnQuizPrev) btnQuizPrev.disabled = !prevItem;
+      if (btnQuizPrev) {
+        btnQuizPrev.disabled = !prevItem;
+        btnQuizPrev.textContent = prevQuizLabel;
+      }
       const btnQuizPrevTop = document.getElementById("btn-quiz-prev-top");
-      if (btnQuizPrevTop) btnQuizPrevTop.disabled = !prevItem;
+      if (btnQuizPrevTop) {
+        btnQuizPrevTop.disabled = !prevItem;
+        btnQuizPrevTop.textContent = prevQuizLabel;
+      }
 
       const btnQuizNext = document.getElementById("btn-quiz-next-section");
       if (nextItem) {
         btnQuizNext.disabled = false;
-        btnQuizNext.textContent = `次の動画（${nextItem.id} ${nextItem.video.title}）へ進む ▶`;
+        btnQuizNext.textContent =
+          nextItem.type === "quiz"
+            ? `次のクイズ（${nextItem.partLabel}）へ進む ▶`
+            : `次の動画（${nextItem.id} ${nextItem.video.title}）へ進む ▶`;
       } else {
         btnQuizNext.disabled = true;
         btnQuizNext.textContent = "全コース学習完了！";
@@ -409,10 +425,9 @@
     }
 
     const container = document.getElementById("dynamic-sections-container");
-    container.innerHTML = COURSE_SECTIONS.map((sec) => {
+    const videoSectionsHtml = COURSE_SECTIONS.map((sec) => {
       const isOpen = state.openSections[sec.id] !== false;
       const doneVideos = sec.videos.filter((v) => state.completedVideos[v.id]).length;
-      const quizDone = sec.quiz && isQuizCompleted(sec.quiz);
 
       const videosHtml = sec.videos
         .map((v) => {
@@ -468,11 +483,34 @@
         })
         .join("");
 
-      let quizRowHtml = "";
-      if (sec.quiz) {
+      return `
+        <div class="accordion-item ${isOpen ? "is-open" : ""}" data-section-id="${escapeHtml(sec.id)}">
+          <button type="button" class="accordion-header" data-toggle-section="${escapeHtml(sec.id)}" aria-expanded="${String(isOpen)}">
+            <div class="accordion-title-wrap">
+              <span class="accordion-chevron" aria-hidden="true">▼</span>
+              <span class="accordion-title">${escapeHtml(sec.partLabel)}：${escapeHtml(sec.title)}</span>
+            </div>
+            <span class="accordion-meta">${doneVideos}/${sec.videos.length}本の動画完了</span>
+          </button>
+          <div class="accordion-body">
+            <ul class="curriculum-list">
+              ${videosHtml}
+            </ul>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    // 実践理解度クイズを一覧の一番下にまとめて表示
+    const quizSections = COURSE_SECTIONS.filter((sec) => sec.quiz);
+    const isQuizSectionOpen = state.openSections.secQuiz !== false;
+    const doneQuizzes = quizSections.filter((sec) => isQuizCompleted(sec.quiz)).length;
+    const quizRowsHtml = quizSections
+      .map((sec) => {
+        const quizDone = isQuizCompleted(sec.quiz);
         const isQuizActive = state.activeItemId === sec.quiz.id;
         const score = getQuizScore(sec.quiz);
-        quizRowHtml = `
+        return `
           <li class="curriculum-row is-quiz-row ${isQuizActive ? "is-active" : ""}">
             <div class="row-left">
               <div class="check-btn ${quizDone ? "is-checked" : ""}" aria-hidden="true">
@@ -500,26 +538,30 @@
             </div>
           </li>
         `;
-      }
+      })
+      .join("");
 
-      return `
-        <div class="accordion-item ${isOpen ? "is-open" : ""}" data-section-id="${escapeHtml(sec.id)}">
-          <button type="button" class="accordion-header" data-toggle-section="${escapeHtml(sec.id)}" aria-expanded="${String(isOpen)}">
+    const quizSectionHtml =
+      quizSections.length > 0
+        ? `
+        <div class="accordion-item ${isQuizSectionOpen ? "is-open" : ""}" data-section-id="secQuiz">
+          <button type="button" class="accordion-header" data-toggle-section="secQuiz" aria-expanded="${String(isQuizSectionOpen)}">
             <div class="accordion-title-wrap">
               <span class="accordion-chevron" aria-hidden="true">▼</span>
-              <span class="accordion-title">${escapeHtml(sec.partLabel)}：${escapeHtml(sec.title)}</span>
+              <span class="accordion-title">実践理解度クイズ（第1部〜第3部）</span>
             </div>
-            <span class="accordion-meta">${doneVideos}/${sec.videos.length}本の動画完了 • クイズ${quizDone ? "完了" : "未完了"}</span>
+            <span class="accordion-meta">${doneQuizzes}/${quizSections.length}部完了</span>
           </button>
           <div class="accordion-body">
             <ul class="curriculum-list">
-              ${videosHtml}
-              ${quizRowHtml}
+              ${quizRowsHtml}
             </ul>
           </div>
         </div>
-      `;
-    }).join("");
+      `
+        : "";
+
+    container.innerHTML = videoSectionsHtml + quizSectionHtml;
   }
 
   // --------------------------------------------------------------------------
@@ -655,13 +697,13 @@
 
     // すべて展開 / すべて折りたたむ
     document.getElementById("btn-expand-all").addEventListener("click", () => {
-      state.openSections = { sec0: true, sec1: true, sec2: true, sec3: true };
+      state.openSections = { sec0: true, sec1: true, sec2: true, sec3: true, secQuiz: true };
       saveState();
       renderCourseSections();
     });
 
     document.getElementById("btn-collapse-all").addEventListener("click", () => {
-      state.openSections = { sec0: false, sec1: false, sec2: false, sec3: false };
+      state.openSections = { sec0: false, sec1: false, sec2: false, sec3: false, secQuiz: false };
       saveState();
       renderCourseSections();
     });
