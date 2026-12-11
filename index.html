@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AIエージェント完全マスター講座 | dott AI School</title>
-  <link rel="stylesheet" href="./styles.css?v=5">
+  <link rel="stylesheet" href="./styles.css?v=8">
 </head>
 <body>
   <!-- ① トップヘッダーバー -->
@@ -144,18 +144,18 @@
               <h3 class="guide-block-title">📖 1. このアプリの使い方（4ステップで進める学習の流れ）</h3>
               <div class="guide-image-wrap">
                 <img
-                  src="./images/setup-guide.jpeg?v=7"
+                  src="./images/setup-guide.jpeg?v=8"
                   id="guide-setup-image"
                   width="1752"
                   height="2336"
                   role="button"
                   tabindex="0"
-                  title="タップ（クリック）またはピンチアウトで全画面拡大表示"
+                  title="タップで全画面表示を開き、2本指で広げて（ピンチアウト）拡大表示"
                   alt="1. このアプリの使い方（4ステップで進める学習の流れ）：STEP 1 イヤホンを接続し音量を調整、STEP 2 表示されている動画から視聴を開始（再生速度0.25〜2倍速も変更可能）、STEP 3 視聴完了にして次の動画へを押す、STEP 4 時間があれば実践理解度クイズで理解度確認"
                   class="guide-setup-image"
                 >
                 <p class="guide-image-hint" id="guide-image-hint">
-                  🔍 画像をタップ（クリック）またはピンチアウト（2本指で広げる）すると全画面で拡大表示できます
+                  🔍 画像をタップして全画面表示を開き、画面に2本の指を当てて外側へ広げる（ピンチアウト）と拡大できます
                 </p>
               </div>
             </div>
@@ -211,10 +211,10 @@
   <!-- ガイド画像の全画面拡大表示モーダル -->
   <div id="guide-image-modal" class="image-modal hidden" role="dialog" aria-modal="true" aria-label="1. このアプリの使い方 拡大表示">
     <div class="image-modal-toolbar">
-      <span class="image-modal-title" id="image-modal-title">🔍 ピンチアウト（2本指で広げる）または見たい箇所をタップすると拡大できます</span>
+      <span class="image-modal-title" id="image-modal-title">🤏 画面に2本の指を当てて外側へ広げる（ピンチアウト）と拡大できます</span>
       <div class="image-modal-actions">
-        <button type="button" class="btn-image-modal-zoom" id="btn-zoom-image-modal">
-          🔍 さらに拡大
+        <button type="button" class="btn-image-modal-zoom hidden" id="btn-zoom-image-modal">
+          ↺ 全体表示に戻す
         </button>
         <button type="button" class="btn-image-modal-close" id="btn-close-image-modal" aria-label="拡大表示を閉じる">
           ✕ 閉じる
@@ -223,7 +223,7 @@
     </div>
     <div class="image-modal-body" id="guide-image-modal-body">
       <img
-        src="./images/setup-guide.jpeg?v=7"
+        src="./images/setup-guide.jpeg?v=8"
         width="1752"
         height="2336"
         alt="1. このアプリの使い方（全画面拡大表示）"
@@ -233,7 +233,7 @@
     </div>
   </div>
 
-  <script src="./data.js?v=5"></script>
-  <script src="./app.js?v=5"></script>
+  <script src="./data.js?v=8"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>

@@ -791,7 +791,7 @@ img {
   margin: 0 auto;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-light);
-  cursor: zoom-in;
+  cursor: pointer;
   touch-action: pan-x pan-y;
   transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
@@ -808,7 +808,7 @@ img {
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--primary);
-  cursor: zoom-in;
+  cursor: pointer;
 }
 
 .guide-image-hint:hover {
@@ -888,11 +888,11 @@ img {
   flex: 1;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-x pan-y;
+  touch-action: none;
   padding: 20px;
   display: block;
   text-align: center;
-  cursor: zoom-out;
+  cursor: default;
 }
 
 .image-modal-img {
@@ -904,7 +904,8 @@ img {
   border-radius: var(--radius-md);
   background-color: #ffffff;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-  cursor: zoom-in;
+  cursor: default;
+  touch-action: none;
   user-select: none;
   -webkit-user-drag: none;
 }
