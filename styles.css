@@ -153,59 +153,6 @@ img {
   transition: width 0.25s ease;
 }
 
-.timer-box {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background-color: var(--bg-dark-elevated);
-  padding: 4px 10px;
-  border-radius: var(--radius-md);
-  border: 1px solid #4b5563;
-}
-
-.timer-icon {
-  font-size: 1.1rem;
-}
-
-.timer-display {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: #fbbf24;
-  min-width: 56px;
-  text-align: center;
-}
-
-.timer-display.timer-warning {
-  color: #f87171;
-}
-
-.btn-timer {
-  min-height: 44px;
-  padding: 6px 14px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #ffffff;
-  background-color: var(--primary);
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.btn-timer:hover {
-  background-color: var(--primary-hover);
-}
-
-.btn-timer-reset {
-  background-color: transparent;
-  border: 1px solid #6b7280;
-  color: #d1d5db;
-}
-
-.btn-timer-reset:hover {
-  background-color: #374151;
-}
-
 /* --------------------------------------------------------------------------
    メインコンテナ
    -------------------------------------------------------------------------- */
@@ -1353,10 +1300,6 @@ img {
   .header-stats {
     flex-direction: column;
     align-items: stretch;
-  }
-
-  .timer-box {
-    justify-content: space-between;
   }
 
   .nav-buttons-group .btn-control,

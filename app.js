@@ -2,7 +2,7 @@
  * AIエージェント完全マスター講座 - メインアプリケーションロジック
  * 要件対応：
  * - FR-01〜04: Udemy「コースの内容」4セクション構成＋ブラウザ上部再生＋はじめにガイド
- * - FR-05〜06: 進捗バー・残り時間・60分学習タイマー＋localStorage自動保存
+ * - FR-05〜06: 進捗バー・残り時間＋localStorage自動保存
  * - FR-07: Googleドライブ /preview 埋め込み＋再読み込み＋ /view 別タブ直リンク
  * - FR-08〜09: 中項目別（第1〜3部）実践理解度クイズ＋即時解説
  */
@@ -11,8 +11,6 @@
   "use strict";
 
   const COURSE_STATE_KEY = "dott_ai_agent_course_state_v1";
-  const INITIAL_TIMER_SEC = 60 * 60; // 60分
-
   // 全アイテム（全動画 → 全クイズQ1〜Q3）の順序リストを構築
   const SEQUENCE_ITEMS = [];
   COURSE_SECTIONS.forEach((sec) => {
@@ -45,12 +43,8 @@
     activeItemId: "01",
     completedVideos: {}, // { "01": true, ... }
     quizAnswers: {}, // { "Q1": { "q1-1": "B", ... }, ... }
-    openSections: { sec0: true, sec1: true, sec2: true, sec3: true, secQuiz: true },
-    timerRemainingSec: INITIAL_TIMER_SEC,
-    timerRunning: false
+    openSections: { sec0: true, sec1: true, sec2: true, sec3: true, secQuiz: true }
   };
-
-  let timerIntervalId = null;
 
   // --------------------------------------------------------------------------
   // localStorage 読み書き
@@ -65,9 +59,6 @@
         if (saved.completedVideos) state.completedVideos = saved.completedVideos;
         if (saved.quizAnswers) state.quizAnswers = saved.quizAnswers;
         if (saved.openSections) state.openSections = { ...state.openSections, ...saved.openSections };
-        if (typeof saved.timerRemainingSec === "number") {
-          state.timerRemainingSec = Math.max(0, Math.min(INITIAL_TIMER_SEC, saved.timerRemainingSec));
-        }
       }
     } catch (e) {
       console.warn("状態の読み込みをスキップしました:", e);
@@ -82,8 +73,7 @@
           activeItemId: state.activeItemId,
           completedVideos: state.completedVideos,
           quizAnswers: state.quizAnswers,
-          openSections: state.openSections,
-          timerRemainingSec: state.timerRemainingSec
+          openSections: state.openSections
         })
       );
     } catch (e) {
@@ -586,65 +576,6 @@
   }
 
   // --------------------------------------------------------------------------
-  // 60分学習タイマー制御
-  // --------------------------------------------------------------------------
-  function formatTimer(sec) {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-  }
-
-  function renderTimer() {
-    const displayEl = document.getElementById("timer-display");
-    const toggleBtn = document.getElementById("btn-timer-toggle");
-    displayEl.textContent = formatTimer(state.timerRemainingSec);
-    displayEl.classList.toggle("timer-warning", state.timerRemainingSec <= 10 * 60);
-    toggleBtn.textContent = state.timerRunning ? "一時停止" : "開始";
-  }
-
-  function toggleTimer() {
-    if (state.timerRunning) {
-      clearInterval(timerIntervalId);
-      timerIntervalId = null;
-      state.timerRunning = false;
-      renderTimer();
-      saveState();
-    } else {
-      if (state.timerRemainingSec <= 0) {
-        state.timerRemainingSec = INITIAL_TIMER_SEC;
-      }
-      state.timerRunning = true;
-      renderTimer();
-      timerIntervalId = setInterval(() => {
-        if (state.timerRemainingSec > 0) {
-          state.timerRemainingSec -= 1;
-          renderTimer();
-          if (state.timerRemainingSec % 5 === 0) {
-            saveState();
-          }
-        } else {
-          clearInterval(timerIntervalId);
-          timerIntervalId = null;
-          state.timerRunning = false;
-          renderTimer();
-          saveState();
-        }
-      }, 1000);
-    }
-  }
-
-  function resetTimer() {
-    if (timerIntervalId) {
-      clearInterval(timerIntervalId);
-      timerIntervalId = null;
-    }
-    state.timerRunning = false;
-    state.timerRemainingSec = INITIAL_TIMER_SEC;
-    renderTimer();
-    saveState();
-  }
-
-  // --------------------------------------------------------------------------
   // HTMLエスケープ
   // --------------------------------------------------------------------------
   function escapeHtml(str) {
@@ -663,7 +594,6 @@
     renderHeaderProgress();
     renderUpperStage(false);
     renderCourseSections();
-    renderTimer();
   }
 
   // --------------------------------------------------------------------------
@@ -819,10 +749,6 @@
         selectItem(SEQUENCE_ITEMS[idx + 1].id, true);
       }
     });
-
-    // タイマー操作
-    document.getElementById("btn-timer-toggle").addEventListener("click", toggleTimer);
-    document.getElementById("btn-timer-reset").addEventListener("click", resetTimer);
 
     // 「1. このアプリの使い方」画像の全画面表示・2本指ピンチアウト拡大・1本指スクロール移動
     const guideImg = document.getElementById("guide-setup-image");
