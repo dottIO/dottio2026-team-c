@@ -3,7 +3,7 @@
  * 要件対応：
  * - FR-01〜04: Udemy「コースの内容」4セクション構成＋ブラウザ上部再生＋はじめにガイド
  * - FR-05〜06: 進捗バー・残り時間＋localStorage自動保存
- * - FR-07: Googleドライブ /preview 埋め込み＋再読み込み＋ /view 別タブ直リンク
+ * - FR-07: Googleドライブ /preview 埋め込み＋再読み込み
  * - FR-08〜09: 中項目別（第1〜3部）実践理解度クイズ＋即時解説
  */
 
@@ -11,12 +11,11 @@
   "use strict";
 
   const COURSE_STATE_KEY = "dott_ai_agent_course_state_v1";
-  // 全アイテム（全動画 → 全クイズQ1〜Q3）の順序リストを構築
+  // 上部ステージで再生する全動画の順序リストを構築
   const SEQUENCE_ITEMS = [];
   COURSE_SECTIONS.forEach((sec) => {
     sec.videos.forEach((v) => {
       SEQUENCE_ITEMS.push({
-        type: "video",
         id: v.id,
         sectionId: sec.id,
         partLabel: sec.partLabel,
@@ -25,18 +24,7 @@
       });
     });
   });
-  COURSE_SECTIONS.forEach((sec) => {
-    if (sec.quiz) {
-      SEQUENCE_ITEMS.push({
-        type: "quiz",
-        id: sec.quiz.id,
-        sectionId: "secQuiz",
-        partLabel: sec.partLabel,
-        sectionTitle: sec.title,
-        quiz: sec.quiz
-      });
-    }
-  });
+  const QUIZ_SECTIONS = COURSE_SECTIONS.filter((sec) => sec.quiz);
 
   // アプリケーション状態
   let state = {
@@ -55,7 +43,7 @@
       if (!raw) return;
       const saved = JSON.parse(raw);
       if (saved && typeof saved === "object") {
-        if (saved.activeItemId) state.activeItemId = saved.activeItemId;
+        if (SEQUENCE_ITEMS.some((i) => i.id === saved.activeItemId)) state.activeItemId = saved.activeItemId;
         if (saved.completedVideos) state.completedVideos = saved.completedVideos;
         if (saved.quizAnswers) state.quizAnswers = saved.quizAnswers;
         if (saved.openSections) state.openSections = { ...state.openSections, ...saved.openSections };
@@ -87,12 +75,12 @@
   function resolveDriveUrls(rawConfigValue) {
     const trimmed = (rawConfigValue || "").trim();
     if (!trimmed) {
-      return { hasUrl: false, previewUrl: "", viewUrl: "", isMp4: false };
+      return { hasUrl: false, previewUrl: "", isMp4: false };
     }
 
     // 直接MP4パスやURLが指定された場合
     if (/\.mp4(\?.*)?$/i.test(trimmed)) {
-      return { hasUrl: true, previewUrl: trimmed, viewUrl: trimmed, isMp4: true };
+      return { hasUrl: true, previewUrl: trimmed, isMp4: true };
     }
 
     // Googleドライブ URL からファイルIDを抽出
@@ -113,7 +101,6 @@
       return {
         hasUrl: true,
         previewUrl: `https://drive.google.com/file/d/${fileId}/preview`,
-        viewUrl: `https://drive.google.com/file/d/${fileId}/view`,
         isMp4: false
       };
     }
@@ -122,7 +109,6 @@
     return {
       hasUrl: true,
       previewUrl: trimmed,
-      viewUrl: trimmed,
       isMp4: false
     };
   }
@@ -197,7 +183,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // ② ブラウザ上部ステージ（動画プレイヤー / 中項目クイズ）描画
+  // ② ブラウザ上部ステージ（動画プレイヤー）描画
   // --------------------------------------------------------------------------
   function renderUpperStage(reloadIframeOnly) {
     const currentIndex = SEQUENCE_ITEMS.findIndex((item) => item.id === state.activeItemId);
@@ -208,138 +194,65 @@
     const sectionBadgeEl = document.getElementById("stage-section-badge");
     const statusBadgeEl = document.getElementById("stage-status-badge");
     const titleEl = document.getElementById("stage-title");
-    const videoStageView = document.getElementById("video-stage-view");
-    const quizStageView = document.getElementById("quiz-stage-view");
 
     sectionBadgeEl.textContent = `${currentItem.partLabel}：${currentItem.sectionTitle}`;
 
-    if (currentItem.type === "video") {
-      videoStageView.classList.remove("hidden");
-      quizStageView.classList.add("hidden");
+    const v = currentItem.video;
+    const isDone = Boolean(state.completedVideos[v.id]);
+    titleEl.textContent = `再生中：${v.id} ${v.title}`;
+    statusBadgeEl.textContent = isDone ? "✓ 視聴完了" : `未完了（目安 ${v.duration}）`;
+    statusBadgeEl.classList.toggle("is-completed", isDone);
 
-      const v = currentItem.video;
-      const isDone = Boolean(state.completedVideos[v.id]);
-      titleEl.textContent = `再生中：${v.id} ${v.title}`;
-      statusBadgeEl.textContent = isDone ? "✓ 視聴完了" : `未完了（目安 ${v.duration}）`;
-      statusBadgeEl.classList.toggle("is-completed", isDone);
+    // プレイヤー描画
+    const playerWrapper = document.getElementById("player-wrapper");
+    const driveInfo = resolveDriveUrls(DRIVE_VIDEOS[v.id]);
 
-      // プレイヤー描画
-      const playerWrapper = document.getElementById("player-wrapper");
-      const driveInfo = resolveDriveUrls(DRIVE_VIDEOS[v.id]);
-
-      if (driveInfo.hasUrl) {
-        if (driveInfo.isMp4) {
-          playerWrapper.innerHTML = `<video src="${escapeHtml(driveInfo.previewUrl)}" controls playsinline></video>`;
-        } else {
-          playerWrapper.innerHTML = `<iframe src="${escapeHtml(driveInfo.previewUrl)}" title="${escapeHtml(v.id + " " + v.title)}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
-        }
+    if (driveInfo.hasUrl) {
+      if (driveInfo.isMp4) {
+        playerWrapper.innerHTML = `<video src="${escapeHtml(driveInfo.previewUrl)}" controls playsinline></video>`;
       } else {
-        playerWrapper.innerHTML = `
-          <div class="player-placeholder">
-            <div class="placeholder-icon" aria-hidden="true">🎬</div>
-            <span class="placeholder-id-badge">学習目標 ID: ${escapeHtml(v.id)} • 再生時間 ${escapeHtml(v.duration)}</span>
-            <h3 class="placeholder-title">${escapeHtml(v.id)} ${escapeHtml(v.title)}</h3>
-            <p class="placeholder-desc">
-              ここで「概念の解説 ＋ 理解度確認クイズ1問」の動画がブラウザ上で再生されます。
-            </p>
-            <div class="placeholder-code">
-              data.js の DRIVE_VIDEOS["${escapeHtml(v.id)}"] にGoogleドライブの共有URLまたはファイルIDを設定すると埋め込み再生されます
-            </div>
-          </div>
-        `;
-      }
-
-      if (reloadIframeOnly) return;
-
-      // 前後ボタン設定
-      const btnPrev = document.getElementById("btn-prev-item");
-      btnPrev.disabled = !prevItem;
-      btnPrev.textContent = prevItem
-        ? prevItem.type === "quiz"
-          ? `◀ 前のクイズ（${prevItem.id}）`
-          : `◀ 前の動画（${prevItem.id}）`
-        : "◀ 前の動画";
-
-      const btnCompleteNext = document.getElementById("btn-complete-next");
-      if (nextItem) {
-        if (nextItem.type === "quiz") {
-          btnCompleteNext.textContent = `✓ 視聴完了にして「${nextItem.partLabel}クイズ」へ進む ▶`;
-        } else {
-          btnCompleteNext.textContent = `✓ 視聴完了にして次の動画（${nextItem.id}）へ ▶`;
-        }
-      } else {
-        btnCompleteNext.textContent = "✓ 視聴完了にする";
-      }
-
-      // 別タブ直リンク設定
-      const btnExternal = document.getElementById("btn-open-external");
-      if (driveInfo.hasUrl) {
-        btnExternal.href = driveInfo.viewUrl;
-        btnExternal.classList.remove("is-disabled-link");
-        btnExternal.title = "別タブでGoogleドライブの動画を直接開きます";
-      } else {
-        btnExternal.href = "#";
-        btnExternal.classList.add("is-disabled-link");
-        btnExternal.title = "data.js にGoogleドライブURLを設定すると有効になります";
+        playerWrapper.innerHTML = `<iframe src="${escapeHtml(driveInfo.previewUrl)}" title="${escapeHtml(v.id + " " + v.title)}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
       }
     } else {
-      // 中項目 実践理解度クイズ表示
-      videoStageView.classList.add("hidden");
-      quizStageView.classList.remove("hidden");
+      playerWrapper.innerHTML = `
+        <div class="player-placeholder">
+          <div class="placeholder-icon" aria-hidden="true">🎬</div>
+          <span class="placeholder-id-badge">学習目標 ID: ${escapeHtml(v.id)} • 再生時間 ${escapeHtml(v.duration)}</span>
+          <h3 class="placeholder-title">${escapeHtml(v.id)} ${escapeHtml(v.title)}</h3>
+          <p class="placeholder-desc">
+            ここで「概念の解説 ＋ 理解度確認クイズ1問」の動画がブラウザ上で再生されます。
+          </p>
+          <div class="placeholder-code">
+            data.js の DRIVE_VIDEOS["${escapeHtml(v.id)}"] にGoogleドライブの共有URLまたはファイルIDを設定すると埋め込み再生されます
+          </div>
+        </div>
+      `;
+    }
 
-      const quiz = currentItem.quiz;
-      const score = getQuizScore(quiz);
-      const completed = isQuizCompleted(quiz);
+    if (reloadIframeOnly) return;
 
-      titleEl.textContent = `${quiz.title}`;
-      statusBadgeEl.textContent = completed
-        ? `✓ 全問回答済み（正解 ${score.correct}/${score.total}問）`
-        : `回答中（${score.answered}/${score.total}問）`;
-      statusBadgeEl.classList.toggle("is-completed", completed);
+    // 前後ボタン設定
+    const btnPrev = document.getElementById("btn-prev-item");
+    btnPrev.disabled = !prevItem;
+    btnPrev.textContent = prevItem ? `◀ 前の動画（${prevItem.id}）` : "◀ 前の動画";
 
-      document.getElementById("quiz-subtitle").textContent = quiz.subtitle;
-      document.getElementById("quiz-score-status").textContent = `正解数: ${score.correct} / ${score.total} 問`;
-
-      renderQuizQuestions(quiz);
-
-      const prevQuizLabel = prevItem
-        ? prevItem.type === "quiz"
-          ? `◀ 前のクイズ（${prevItem.partLabel}）へ戻る`
-          : "◀ 動画一覧の最後へ戻る"
-        : "◀ 戻る";
-      const btnQuizPrev = document.getElementById("btn-quiz-prev");
-      if (btnQuizPrev) {
-        btnQuizPrev.disabled = !prevItem;
-        btnQuizPrev.textContent = prevQuizLabel;
-      }
-      const btnQuizPrevTop = document.getElementById("btn-quiz-prev-top");
-      if (btnQuizPrevTop) {
-        btnQuizPrevTop.disabled = !prevItem;
-        btnQuizPrevTop.textContent = prevQuizLabel;
-      }
-
-      const btnQuizNext = document.getElementById("btn-quiz-next-section");
-      if (nextItem) {
-        btnQuizNext.disabled = false;
-        btnQuizNext.textContent =
-          nextItem.type === "quiz"
-            ? `次のクイズ（${nextItem.partLabel}）へ進む ▶`
-            : `次の動画（${nextItem.id} ${nextItem.video.title}）へ進む ▶`;
-      } else {
-        btnQuizNext.disabled = true;
-        btnQuizNext.textContent = "全コース学習完了！";
-      }
+    const btnCompleteNext = document.getElementById("btn-complete-next");
+    if (nextItem) {
+      btnCompleteNext.textContent = `✓ 視聴完了にして次の動画（${nextItem.id}）へ ▶`;
+    } else if (QUIZ_SECTIONS.length > 0) {
+      btnCompleteNext.textContent = "✓ 視聴完了にして実践理解度クイズへ進む ▶";
+    } else {
+      btnCompleteNext.textContent = "✓ 視聴完了にする";
     }
   }
 
   // --------------------------------------------------------------------------
-  // 中項目クイズ問題リスト描画
+  // 中項目クイズ問題リストのHTML生成
   // --------------------------------------------------------------------------
-  function renderQuizQuestions(quiz) {
-    const container = document.getElementById("quiz-questions-container");
+  function buildQuizQuestionsHtml(quiz) {
     const answers = state.quizAnswers[quiz.id] || {};
 
-    container.innerHTML = quiz.questions
+    return quiz.questions
       .map((q, idx) => {
         const originalIdx = idx + 1;
         const selected = answers[q.id] || null;
@@ -423,7 +336,6 @@
         .map((v) => {
           const isActive = state.activeItemId === v.id;
           const isChecked = Boolean(state.completedVideos[v.id]);
-          const driveInfo = resolveDriveUrls(DRIVE_VIDEOS[v.id]);
 
           return `
             <li class="curriculum-row ${isActive ? "is-active" : ""}">
@@ -456,16 +368,6 @@
                 >
                   ▶ 再生
                 </button>
-                <a
-                  href="${driveInfo.hasUrl ? escapeHtml(driveInfo.viewUrl) : "#"}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="btn-row-external ${driveInfo.hasUrl ? "" : "is-disabled-link"}"
-                  title="${driveInfo.hasUrl ? "別タブで直接動画を開く" : "data.js にGoogleドライブURLを設定すると有効になります"}"
-                  aria-label="${escapeHtml(v.id)} を別タブで開く"
-                >
-                  ↗
-                </a>
                 <span class="row-duration">${escapeHtml(v.duration)}</span>
               </div>
             </li>
@@ -491,67 +393,84 @@
       `;
     }).join("");
 
-    // 実践理解度クイズを一覧の一番下にまとめて表示
-    const quizSections = COURSE_SECTIONS.filter((sec) => sec.quiz);
-    const isQuizSectionOpen = state.openSections.secQuiz !== false;
-    const doneQuizzes = quizSections.filter((sec) => isQuizCompleted(sec.quiz)).length;
-    const quizRowsHtml = quizSections
-      .map((sec) => {
-        const quizDone = isQuizCompleted(sec.quiz);
-        const isQuizActive = state.activeItemId === sec.quiz.id;
-        const score = getQuizScore(sec.quiz);
-        return `
-          <li class="curriculum-row is-quiz-row ${isQuizActive ? "is-active" : ""}">
+    container.innerHTML = videoSectionsHtml;
+  }
+
+  // --------------------------------------------------------------------------
+  // ④ 「実践理解度クイズ」セクション描画（コースの内容とは独立）
+  // --------------------------------------------------------------------------
+  function renderQuizSection() {
+    const doneQuizzes = QUIZ_SECTIONS.filter((sec) => isQuizCompleted(sec.quiz)).length;
+    const quizRowsHtml = QUIZ_SECTIONS.map((sec, idx) => {
+      const quiz = sec.quiz;
+      const quizId = escapeHtml(quiz.id);
+      const isQuizOpen = state.openSections[quiz.id] === true;
+      const score = getQuizScore(quiz);
+      const nextSec = QUIZ_SECTIONS[idx + 1];
+
+      const panelHtml = isQuizOpen
+        ? `
+          <div class="quiz-panel" id="quiz-panel-${quizId}">
+            <div class="quiz-intro-bar">
+              <p class="quiz-subtitle">${escapeHtml(quiz.subtitle)}</p>
+              <div class="quiz-score-status">回答: ${score.answered} / ${score.total} 問 ・ 正解: ${score.correct} 問</div>
+            </div>
+            <div class="quiz-questions-container">
+              ${buildQuizQuestionsHtml(quiz)}
+            </div>
+            <div class="quiz-footer-bar">
+              <button type="button" class="btn-control btn-secondary" data-close-quiz="${quizId}">▲ このクイズを閉じる</button>
+              <div class="quiz-footer-actions">
+                <button type="button" class="btn-control btn-outline" data-reset-quiz="${quizId}">すべて最初から解き直す</button>
+                ${nextSec ? `<button type="button" class="btn-control btn-primary" data-next-quiz="${escapeHtml(nextSec.quiz.id)}" data-current-quiz="${quizId}">次のクイズへ進む ▶</button>` : ""}
+              </div>
+            </div>
+          </div>
+        `
+        : "";
+
+      return `
+        <li class="quiz-entry ${isQuizOpen ? "is-open" : ""}" data-quiz-entry="${quizId}">
+          <div class="curriculum-row is-quiz-row ${isQuizOpen ? "is-active" : ""}">
             <div class="row-left">
-              <div class="check-btn ${quizDone ? "is-checked" : ""}" aria-hidden="true">
+              <div class="check-btn ${isQuizCompleted(quiz) ? "is-checked" : ""}" aria-hidden="true">
                 <span class="check-box-visual">✓</span>
               </div>
-              <button
-                type="button"
-                class="row-title-btn"
-                data-select-item="${escapeHtml(sec.quiz.id)}"
-              >
+              <button type="button" class="row-title-btn" data-toggle-quiz="${quizId}" aria-expanded="${String(isQuizOpen)}">
+                <span class="accordion-chevron" aria-hidden="true">▼</span>
                 <span aria-hidden="true">🎓</span>
-                <span>${escapeHtml(sec.quiz.title)}</span>
-                ${isQuizActive ? '<span class="playing-indicator">挑戦中</span>' : ""}
+                <span>${escapeHtml(quiz.title)}</span>
               </button>
             </div>
             <div class="row-right">
-              <button
-                type="button"
-                class="btn-row-play btn-row-quiz"
-                data-select-item="${escapeHtml(sec.quiz.id)}"
-              >
-                📝 クイズを開始
+              <button type="button" class="btn-row-play btn-row-quiz" data-toggle-quiz="${quizId}" aria-expanded="${String(isQuizOpen)}">
+                ${isQuizOpen ? "▲ 閉じる" : "📝 クイズを開始"}
               </button>
               <span class="row-duration">${score.correct}/${score.total}問</span>
             </div>
-          </li>
-        `;
-      })
-      .join("");
-
-    const quizSectionHtml =
-      quizSections.length > 0
-        ? `
-        <div class="accordion-item ${isQuizSectionOpen ? "is-open" : ""}" data-section-id="secQuiz">
-          <button type="button" class="accordion-header" data-toggle-section="secQuiz" aria-expanded="${String(isQuizSectionOpen)}">
-            <div class="accordion-title-wrap">
-              <span class="accordion-chevron" aria-hidden="true">▼</span>
-              <span class="accordion-title">実践理解度クイズ（第1部〜第3部）</span>
-            </div>
-            <span class="accordion-meta">${doneQuizzes}/${quizSections.length}部完了</span>
-          </button>
-          <div class="accordion-body">
-            <ul class="curriculum-list">
-              ${quizRowsHtml}
-            </ul>
           </div>
-        </div>
-      `
-        : "";
+          ${panelHtml}
+        </li>
+      `;
+    }).join("");
 
-    container.innerHTML = videoSectionsHtml + quizSectionHtml;
+    const isOpen = state.openSections.secQuiz !== false;
+    document.getElementById("quiz-list").innerHTML = `
+      <div class="accordion-item ${isOpen ? "is-open" : ""}" data-section-id="secQuiz">
+        <button type="button" class="accordion-header" data-toggle-section="secQuiz" aria-expanded="${String(isOpen)}">
+          <div class="accordion-title-wrap">
+            <span class="accordion-chevron" aria-hidden="true">▼</span>
+            <span class="accordion-title">実践理解度クイズ（第1部〜第3部）</span>
+          </div>
+          <span class="accordion-meta">${doneQuizzes}/${QUIZ_SECTIONS.length}部完了</span>
+        </button>
+        <div class="accordion-body">
+          <ul class="curriculum-list">
+            ${quizRowsHtml}
+          </ul>
+        </div>
+      </div>
+    `;
   }
 
   // --------------------------------------------------------------------------
@@ -567,11 +486,25 @@
     renderAll();
 
     if (scrollToTopStage) {
-      const stageEl = document.getElementById("upper-stage");
-      if (stageEl) {
-        const y = stageEl.getBoundingClientRect().top + window.scrollY - 76;
-        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
-      }
+      scrollToElement(document.getElementById("upper-stage"));
+    }
+  }
+
+  // 固定ヘッダー分を差し引いて要素の先頭へスクロール
+  function scrollToElement(el) {
+    if (!el) return;
+    const y = el.getBoundingClientRect().top + window.scrollY - 76;
+    window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+  }
+
+  // クイズのアコーディオンを開閉（scroll=true でその見出し行までスクロール）
+  function setQuizOpen(quizId, isOpen, scroll) {
+    if (isOpen) state.openSections.secQuiz = true;
+    state.openSections[quizId] = isOpen;
+    saveState();
+    renderQuizSection();
+    if (scroll) {
+      scrollToElement(document.querySelector(`[data-quiz-entry="${quizId}"]`));
     }
   }
 
@@ -594,6 +527,7 @@
     renderHeaderProgress();
     renderUpperStage(false);
     renderCourseSections();
+    renderQuizSection();
   }
 
   // --------------------------------------------------------------------------
@@ -627,13 +561,13 @@
 
     // すべて展開 / すべて折りたたむ
     document.getElementById("btn-expand-all").addEventListener("click", () => {
-      state.openSections = { sec0: true, sec1: true, sec2: true, sec3: true, secQuiz: true };
+      state.openSections = { ...state.openSections, sec0: true, sec1: true, sec2: true, sec3: true };
       saveState();
       renderCourseSections();
     });
 
     document.getElementById("btn-collapse-all").addEventListener("click", () => {
-      state.openSections = { sec0: false, sec1: false, sec2: false, sec3: false, secQuiz: false };
+      state.openSections = { ...state.openSections, sec0: false, sec1: false, sec2: false, sec3: false };
       saveState();
       renderCourseSections();
     });
@@ -673,6 +607,39 @@
       }
     });
 
+    // 実践理解度クイズのクリック委譲（アコーディオン開閉・回答・解き直し）
+    document.getElementById("quiz-list").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const d = btn.dataset;
+
+      if (d.toggleSection) {
+        state.openSections.secQuiz = state.openSections.secQuiz === false;
+        saveState();
+        renderQuizSection();
+      } else if (d.toggleQuiz) {
+        setQuizOpen(d.toggleQuiz, state.openSections[d.toggleQuiz] !== true, false);
+      } else if (d.closeQuiz) {
+        setQuizOpen(d.closeQuiz, false, true);
+      } else if (d.nextQuiz) {
+        state.openSections[d.currentQuiz] = false;
+        setQuizOpen(d.nextQuiz, true, true);
+      } else if (d.resetQuiz) {
+        state.quizAnswers[d.resetQuiz] = {};
+        saveState();
+        renderHeaderProgress();
+        setQuizOpen(d.resetQuiz, true, true);
+      } else if (d.choice) {
+        if (!state.quizAnswers[d.quizId]) {
+          state.quizAnswers[d.quizId] = {};
+        }
+        state.quizAnswers[d.quizId][d.questionId] = d.choice;
+        saveState();
+        renderHeaderProgress();
+        renderQuizSection();
+      }
+    });
+
     // プレイヤー直下：前の動画
     document.getElementById("btn-prev-item").addEventListener("click", () => {
       const idx = SEQUENCE_ITEMS.findIndex((i) => i.id === state.activeItemId);
@@ -685,7 +652,7 @@
     document.getElementById("btn-complete-next").addEventListener("click", () => {
       const idx = SEQUENCE_ITEMS.findIndex((i) => i.id === state.activeItemId);
       const current = SEQUENCE_ITEMS[idx];
-      if (current && current.type === "video") {
+      if (current) {
         state.completedVideos[current.id] = true;
       }
       if (idx >= 0 && idx < SEQUENCE_ITEMS.length - 1) {
@@ -693,61 +660,15 @@
       } else {
         saveState();
         renderAll();
+        if (QUIZ_SECTIONS.length > 0) {
+          setQuizOpen(QUIZ_SECTIONS[0].quiz.id, true, true);
+        }
       }
     });
 
     // プレイヤー直下：再読み込み
     document.getElementById("btn-reload-video").addEventListener("click", () => {
       renderUpperStage(true);
-    });
-
-    // クイズ選択肢クリック（イベント委譲）
-    document.getElementById("quiz-questions-container").addEventListener("click", (e) => {
-      const choiceBtn = e.target.closest(".quiz-choice-btn");
-      if (!choiceBtn) return;
-      const quizId = choiceBtn.getAttribute("data-quiz-id");
-      const questionId = choiceBtn.getAttribute("data-question-id");
-      const choice = choiceBtn.getAttribute("data-choice");
-
-      if (!state.quizAnswers[quizId]) {
-        state.quizAnswers[quizId] = {};
-      }
-      state.quizAnswers[quizId][questionId] = choice;
-      saveState();
-      renderHeaderProgress();
-      renderUpperStage(false);
-      renderCourseSections();
-    });
-
-    // クイズ上部・下部ボタン群
-    const handleQuizPrev = () => {
-      const idx = SEQUENCE_ITEMS.findIndex((i) => i.id === state.activeItemId);
-      if (idx > 0) {
-        selectItem(SEQUENCE_ITEMS[idx - 1].id, true);
-      }
-    };
-    const btnQuizPrevTop = document.getElementById("btn-quiz-prev-top");
-    if (btnQuizPrevTop) {
-      btnQuizPrevTop.addEventListener("click", handleQuizPrev);
-    }
-    const btnQuizPrev = document.getElementById("btn-quiz-prev");
-    if (btnQuizPrev) {
-      btnQuizPrev.addEventListener("click", handleQuizPrev);
-    }
-
-    document.getElementById("btn-quiz-reset-all").addEventListener("click", () => {
-      const current = SEQUENCE_ITEMS.find((i) => i.id === state.activeItemId);
-      if (!current || current.type !== "quiz") return;
-      state.quizAnswers[current.quiz.id] = {};
-      saveState();
-      renderAll();
-    });
-
-    document.getElementById("btn-quiz-next-section").addEventListener("click", () => {
-      const idx = SEQUENCE_ITEMS.findIndex((i) => i.id === state.activeItemId);
-      if (idx >= 0 && idx < SEQUENCE_ITEMS.length - 1) {
-        selectItem(SEQUENCE_ITEMS[idx + 1].id, true);
-      }
     });
 
     // 「1. このアプリの使い方」画像の全画面表示・2本指ピンチアウト拡大・1本指スクロール移動
