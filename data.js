@@ -14,21 +14,11 @@ const DRIVE_VIDEOS = {
   "03": "https://drive.google.com/file/d/1pGo-1QGIA0qeILyDI-vAHw-rw4qMm6GM/view?usp=drive_link", // 03 ワークフロー型エージェントと自律型エージェント
   "04": "https://drive.google.com/file/d/1SH-IEqeH6eNYZCtu4QB9Uqk9Fcp9ciaJ/view?usp=drive_link", // 04 AIエージェントが注目される背景
   "05": "https://drive.google.com/file/d/1xNzB1hy1QY3ElJtCJ20A6RDKJSUt836V/view?usp=drive_link", // 05 自律性のレベル
-  "06": "", // 06 AIエージェントの役割
-  "07": "", // 07 生成AIを中核とした構成
-  "08": "", // 08 タスク分解と計画
-  "09": "", // 09 ツール実行
-  "10": "", // 10 記憶（メモリ）とコンテキスト管理
-  "11": "", // 11 コンテキストエンジニアリング
-  "12": "", // 12 推論と行動のフィードバックループ
-  "13": "", // 13 権限の過剰付与のリスク
-  "14": "", // 14 連鎖的なエラーの拡大
-  "15": "", // 15 プロンプトインジェクション
-  "16": "", // 16 具体的なトラブル事例
-  "17": "", // 17 安全に使うための原則①：最小権限の原則とホワイトリスト
-  "18": "", // 18 安全に使うための原則②：サンドボックスとガードレール
-  "19": "", // 19 安全に使うための原則③：Human-in-the-Loop
-  "20": ""  // 20 AIエージェントの評価（本番に出す前の評価と継続的な監視）
+  "06": "https://drive.google.com/file/d/1X-kXAMRFEia7ITIOGkYfbtC8XvEdOhVm/view?usp=drive_link", // 06 AIエージェントの仕組み_LLMを中核とした構成、タスク分解、ツール実行
+  "07": "https://drive.google.com/file/d/1uZerl1bDdlsWu5Ie7yIktMxlHgVLk6zz/view?usp=drive_link", // 07 AIエージェントの仕組み_コンテキスト、推論、フィードバックループ
+  "08": "https://drive.google.com/file/d/1FtraUtW25esda_Esv1o66qe7pDWyFBVY/view?usp=drive_link", // 08 AIエージェントのリスク
+  "09": "https://drive.google.com/file/d/11VjBduEJGK2wspONyQ8yHEdca7DCehzh/view?usp=drive_link", // 09 AIエージェントの安全性
+  "10": "https://drive.google.com/file/d/1Qm4INVXC7L5PV3OdRZ_v8gNBAYrPZjrC/view?usp=drive_link", // 10 AIエージェントの評価
 };
 
 const COURSE_SECTIONS = [
@@ -37,12 +27,10 @@ const COURSE_SECTIONS = [
   partLabel: "セクション1",
     title: "AIエージェントとは",
     videos: [
-      { id: "01", title: "AIエージェントの定義", duration: "02:00", durationSec: 120 },
-      { id: "02", title: "従来の生成AIとの違い", duration: "02:10", durationSec: 130 },
-      { id: "03", title: "ワークフロー型エージェントと自律型エージェント", duration: "02:30", durationSec: 150 },
-      { id: "04", title: "AIエージェントが注目される背景", duration: "02:00", durationSec: 120 },
-      { id: "05", title: "自律性のレベル", duration: "02:00", durationSec: 120 },
-      { id: "06", title: "AIエージェントの役割", duration: "01:50", durationSec: 110 }
+      { id: "01", title: "AIエージェントの定義", duration: "03:47", durationSec: 227 },
+      { id: "02", title: "従来の生成AIとの違い", duration: "03:40", durationSec: 220 },
+      { id: "03", title: "ワークフロー型エージェントと自律型エージェント", duration: "02:59", durationSec: 179 },
+      { id: "04", title: "AIエージェントが注目される背景", duration: "04:23", durationSec: 263 },
     ],
     quiz: {
       id: "Q1",
@@ -357,14 +345,9 @@ const COURSE_SECTIONS = [
   partLabel: "セクション3",
     title: "AIエージェントのリスク・安全性・評価",
     videos: [
-      { id: "13", title: "権限の過剰付与のリスク", duration: "02:00", durationSec: 120 },
-      { id: "14", title: "連鎖的なエラーの拡大", duration: "02:00", durationSec: 120 },
-      { id: "15", title: "プロンプトインジェクション", duration: "02:15", durationSec: 135 },
-      { id: "16", title: "具体的なトラブル事例", duration: "02:15", durationSec: 135 },
-      { id: "17", title: "安全に使うための原則①：最小権限の原則とホワイトリスト", duration: "02:15", durationSec: 135 },
-      { id: "18", title: "安全に使うための原則②：サンドボックスとガードレール", duration: "02:15", durationSec: 135 },
-      { id: "19", title: "安全に使うための原則③：Human-in-the-Loop", duration: "02:00", durationSec: 120 },
-      { id: "20", title: "AIエージェントの評価（本番に出す前の評価と継続的な監視）", duration: "02:10", durationSec: 130 }
+      { id: "8", title: "AIエージェントのリスク", duration: "07:32", durationSec: 452 },
+      { id: "9", title: "AIエージェントの安全性", duration: "03:18", durationSec: 198 },
+      { id: "10", title: "AIエージェントの評価", duration: "03:38", durationSec: 218 },
     ],
     quiz: {
       id: "Q3",
