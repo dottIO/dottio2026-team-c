@@ -31,6 +31,7 @@ const COURSE_SECTIONS = [
       { id: "02", title: "従来の生成AIとの違い", duration: "03:40", durationSec: 220 },
       { id: "03", title: "ワークフロー型エージェントと自律型エージェント", duration: "02:59", durationSec: 179 },
       { id: "04", title: "AIエージェントが注目される背景", duration: "04:23", durationSec: 263 },
+      { id: "05", title: "自律性のレベル", duration: "03:40", durationSec: 220 },
     ],
     quiz: {
       id: "Q1",
@@ -187,8 +188,8 @@ const COURSE_SECTIONS = [
   partLabel: "セクション2",
     title: "AIエージェントの仕組み",
     videos: [
-      { id: "07", title: "LLMを中核とした構成・タスク分解と計画・ツール実行", duration: "06:15", durationSec: 375 },
-      { id: "08", title: "記憶（メモリ）とコンテキスト管理・コンテキストエンジニアリング・推論と行動のフィードバックループ", duration: "06:25", durationSec: 385 }
+      { id: "06", title: "LLMを中核とした構成・タスク分解と計画・ツール実行", duration: "06:15", durationSec: 375 },
+      { id: "07", title: "記憶（メモリ）とコンテキスト管理・コンテキストエンジニアリング・推論と行動のフィードバックループ", duration: "06:25", durationSec: 385 }
     ],
     quiz: {
       id: "Q2",
@@ -345,8 +346,8 @@ const COURSE_SECTIONS = [
   partLabel: "セクション3",
     title: "AIエージェントのリスク・安全性・評価",
     videos: [
-      { id: "8", title: "AIエージェントのリスク", duration: "07:32", durationSec: 452 },
-      { id: "9", title: "AIエージェントの安全性", duration: "03:18", durationSec: 198 },
+      { id: "08", title: "AIエージェントのリスク", duration: "07:32", durationSec: 452 },
+      { id: "09", title: "AIエージェントの安全性", duration: "03:18", durationSec: 198 },
       { id: "10", title: "AIエージェントの評価", duration: "03:38", durationSec: 218 },
     ],
     quiz: {
