@@ -159,6 +159,15 @@
     return { answered, correct, total: quiz.questions.length };
   }
 
+  function getQuizById(quizId) {
+    for (const sec of COURSE_SECTIONS) {
+      if (sec.quiz && sec.quiz.id === quizId) {
+        return sec.quiz;
+      }
+    }
+    return null;
+  }
+
   // --------------------------------------------------------------------------
   // ① トップヘッダー進捗＆残り時間更新
   // --------------------------------------------------------------------------
@@ -270,6 +279,7 @@
         : "◀ 前の動画";
 
       const btnCompleteNext = document.getElementById("btn-complete-next");
+      btnCompleteNext.disabled = false;
       if (nextItem) {
         if (nextItem.type === "quiz") {
           btnCompleteNext.textContent = `✓ 視聴完了にして「🎓 ${nextItem.partLabel}クイズ」へ進む ▶`;
@@ -292,46 +302,57 @@
         btnExternal.title = "data.js にGoogleドライブURLを設定すると有効になります";
       }
     } else {
-      // 中項目 実践理解度クイズ表示
-      videoStageView.classList.add("hidden");
+      // 中項目 実践理解度クイズはアコーディオン内に表示（上部ステージは案内表示）
+      videoStageView.classList.remove("hidden");
       quizStageView.classList.remove("hidden");
+      quizStageView.classList.add("hidden");
 
       const quiz = currentItem.quiz;
       const score = getQuizScore(quiz);
       const completed = isQuizCompleted(quiz);
 
-      titleEl.textContent = `🎓 ${quiz.title}`;
+      titleEl.textContent = `🎓 ${quiz.title}（下の「コースの内容」に表示中）`;
       statusBadgeEl.textContent = completed
         ? `✓ 全問回答済み（正解 ${score.correct}/${score.total}問）`
         : `回答中（${score.answered}/${score.total}問）`;
       statusBadgeEl.classList.toggle("is-completed", completed);
 
-      document.getElementById("quiz-subtitle").textContent = quiz.subtitle;
-      document.getElementById("quiz-score-status").textContent = `正解数: ${score.correct} / ${score.total} 問`;
+      const playerWrapper = document.getElementById("player-wrapper");
+      playerWrapper.innerHTML = `
+        <div class="player-placeholder">
+          <div class="placeholder-icon" aria-hidden="true">📝</div>
+          <span class="placeholder-id-badge">${escapeHtml(quiz.id)} 実践理解度クイズ</span>
+          <h3 class="placeholder-title">${escapeHtml(quiz.title)}</h3>
+          <p class="placeholder-desc">クイズは下の「コースの内容」内に表示されています。選択肢をタップして回答してください。</p>
+        </div>
+      `;
 
-      renderQuizQuestions(quiz);
+      if (reloadIframeOnly) return;
 
-      const btnQuizPrev = document.getElementById("btn-quiz-prev");
-      if (btnQuizPrev) btnQuizPrev.disabled = !prevItem;
-      const btnQuizPrevTop = document.getElementById("btn-quiz-prev-top");
-      if (btnQuizPrevTop) btnQuizPrevTop.disabled = !prevItem;
+      const btnPrev = document.getElementById("btn-prev-item");
+      btnPrev.disabled = !prevItem;
+      btnPrev.textContent = prevItem
+        ? prevItem.type === "quiz"
+          ? `◀ 前のクイズ（${prevItem.id}）`
+          : `◀ 前の動画（${prevItem.id}）`
+        : "◀ 前の動画";
 
-      const btnQuizNext = document.getElementById("btn-quiz-next-section");
-      if (nextItem) {
-        btnQuizNext.disabled = false;
-        btnQuizNext.textContent = `次の動画（${nextItem.id} ${nextItem.video.title}）へ進む ▶`;
-      } else {
-        btnQuizNext.disabled = true;
-        btnQuizNext.textContent = "全コース学習完了！";
-      }
+      const btnCompleteNext = document.getElementById("btn-complete-next");
+      btnCompleteNext.disabled = true;
+      btnCompleteNext.textContent = "📝 下のクイズに回答してください";
+
+      const btnExternal = document.getElementById("btn-open-external");
+      btnExternal.href = "#";
+      btnExternal.classList.add("is-disabled-link");
+      btnExternal.title = "クイズ表示中は利用できません";
     }
   }
 
   // --------------------------------------------------------------------------
   // 中項目クイズ問題リスト描画
   // --------------------------------------------------------------------------
-  function renderQuizQuestions(quiz) {
-    const container = document.getElementById("quiz-questions-container");
+  function renderQuizQuestions(quiz, container) {
+    if (!container) return;
     const answers = state.quizAnswers[quiz.id] || {};
     const wrongOnly = Boolean(state.quizFilterWrongOnly[quiz.id]);
 
@@ -343,18 +364,11 @@
       container.innerHTML = `
         <div class="quiz-card">
           <p class="quiz-question-text">🎉 現在、間違えている問題はありません！</p>
-          <button type="button" class="btn-control btn-secondary" id="btn-show-all-questions">
+          <button type="button" class="btn-control btn-secondary" data-quiz-action="show-all" data-quiz-id="${escapeHtml(quiz.id)}">
             全${quiz.questions.length}問を表示する
           </button>
         </div>
       `;
-      const showAllBtn = document.getElementById("btn-show-all-questions");
-      if (showAllBtn) {
-        showAllBtn.addEventListener("click", () => {
-          state.quizFilterWrongOnly[quiz.id] = false;
-          renderUpperStage(false);
-        });
-      }
       return;
     }
 
@@ -497,8 +511,13 @@
       if (sec.quiz) {
         const isQuizActive = state.activeItemId === sec.quiz.id;
         const score = getQuizScore(sec.quiz);
+        const quizIndex = SEQUENCE_ITEMS.findIndex((item) => item.id === sec.quiz.id);
+        const prevItem = quizIndex > 0 ? SEQUENCE_ITEMS[quizIndex - 1] : null;
+        const nextItem = quizIndex >= 0 && quizIndex < SEQUENCE_ITEMS.length - 1
+          ? SEQUENCE_ITEMS[quizIndex + 1]
+          : null;
         quizRowHtml = `
-          <li class="curriculum-row is-quiz-row ${isQuizActive ? "is-active" : ""}">
+          <li class="curriculum-row is-quiz-row ${isQuizActive ? "is-active" : ""}" data-quiz-row-id="${escapeHtml(sec.quiz.id)}">
             <div class="row-left">
               <div class="check-btn ${quizDone ? "is-checked" : ""}" aria-hidden="true">
                 <span class="check-box-visual">✓</span>
@@ -506,7 +525,7 @@
               <button
                 type="button"
                 class="row-title-btn"
-                data-select-item="${escapeHtml(sec.quiz.id)}"
+                data-open-quiz="${escapeHtml(sec.quiz.id)}"
               >
                 <span aria-hidden="true">🎓</span>
                 <span>${escapeHtml(sec.quiz.title)}</span>
@@ -517,13 +536,30 @@
               <button
                 type="button"
                 class="btn-row-play btn-row-quiz"
-                data-select-item="${escapeHtml(sec.quiz.id)}"
+                data-open-quiz="${escapeHtml(sec.quiz.id)}"
               >
                 📝 クイズを開始
               </button>
               <span class="row-duration">${score.correct}/${score.total}問</span>
             </div>
           </li>
+          ${isQuizActive ? `
+            <li class="curriculum-quiz-inline" id="inline-quiz-${escapeHtml(sec.quiz.id)}">
+              <div class="quiz-intro-bar">
+                <p class="quiz-subtitle">${escapeHtml(sec.quiz.subtitle)}</p>
+                <div class="quiz-score-status">正解数: ${score.correct} / ${score.total} 問</div>
+              </div>
+              <div id="quiz-questions-container-${escapeHtml(sec.quiz.id)}" class="quiz-questions-container"></div>
+              <div class="quiz-footer-bar">
+                <button type="button" class="btn-control btn-secondary" data-quiz-action="prev" data-quiz-id="${escapeHtml(sec.quiz.id)}" ${prevItem ? "" : "disabled"}>◀ セクションの動画へ戻る</button>
+                <div class="quiz-footer-actions">
+                  <button type="button" class="btn-control btn-outline" data-quiz-action="retry-wrong" data-quiz-id="${escapeHtml(sec.quiz.id)}">🔄 間違えた問題だけ解き直す</button>
+                  <button type="button" class="btn-control btn-outline" data-quiz-action="reset-all" data-quiz-id="${escapeHtml(sec.quiz.id)}">すべて最初から解き直す</button>
+                  <button type="button" class="btn-control btn-primary" data-quiz-action="next" data-quiz-id="${escapeHtml(sec.quiz.id)}" ${nextItem ? "" : "disabled"}>${nextItem ? `次の動画（${escapeHtml(nextItem.id)} ${escapeHtml(nextItem.video.title)}）へ進む ▶` : "全コース学習完了！"}</button>
+                </div>
+              </div>
+            </li>
+          ` : ""}
         `;
       }
 
@@ -545,6 +581,13 @@
         </div>
       `;
     }).join("");
+
+    COURSE_SECTIONS.forEach((sec) => {
+      if (!sec.quiz) return;
+      if (state.activeItemId !== sec.quiz.id) return;
+      const quizContainer = document.getElementById(`quiz-questions-container-${sec.quiz.id}`);
+      renderQuizQuestions(sec.quiz, quizContainer);
+    });
   }
 
   // --------------------------------------------------------------------------
@@ -719,6 +762,92 @@
         return;
       }
 
+      const openQuizBtn = e.target.closest("[data-open-quiz]");
+      if (openQuizBtn) {
+        const quizId = openQuizBtn.getAttribute("data-open-quiz");
+        selectItem(quizId, false);
+        setTimeout(() => {
+          const inlineQuiz = document.getElementById(`inline-quiz-${quizId}`);
+          if (inlineQuiz) {
+            inlineQuiz.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        }, 0);
+        return;
+      }
+
+      const choiceBtn = e.target.closest(".quiz-choice-btn");
+      if (choiceBtn) {
+        const quizId = choiceBtn.getAttribute("data-quiz-id");
+        const questionId = choiceBtn.getAttribute("data-question-id");
+        const choice = choiceBtn.getAttribute("data-choice");
+
+        if (!state.quizAnswers[quizId]) {
+          state.quizAnswers[quizId] = {};
+        }
+        state.quizAnswers[quizId][questionId] = choice;
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const quizActionBtn = e.target.closest("[data-quiz-action]");
+      if (quizActionBtn) {
+        const action = quizActionBtn.getAttribute("data-quiz-action");
+        const quizId = quizActionBtn.getAttribute("data-quiz-id");
+        const quiz = getQuizById(quizId);
+        if (!quiz) return;
+
+        if (action === "show-all") {
+          state.quizFilterWrongOnly[quiz.id] = false;
+          saveState();
+          renderAll();
+          return;
+        }
+
+        if (action === "retry-wrong") {
+          const answers = state.quizAnswers[quiz.id] || {};
+          const wrongQuestionIds = quiz.questions
+            .filter((q) => answers[q.id] && answers[q.id] !== q.correct)
+            .map((q) => q.id);
+
+          if (wrongQuestionIds.length === 0) {
+            state.quizFilterWrongOnly[quiz.id] = true;
+            saveState();
+            renderAll();
+            return;
+          }
+
+          wrongQuestionIds.forEach((qId) => {
+            delete state.quizAnswers[quiz.id][qId];
+          });
+          state.quizFilterWrongOnly[quiz.id] = false;
+          saveState();
+          renderAll();
+          return;
+        }
+
+        if (action === "reset-all") {
+          state.quizAnswers[quiz.id] = {};
+          state.quizFilterWrongOnly[quiz.id] = false;
+          saveState();
+          renderAll();
+          return;
+        }
+
+        const idx = SEQUENCE_ITEMS.findIndex((i) => i.id === quiz.id);
+        if (idx < 0) return;
+
+        if (action === "prev" && idx > 0) {
+          selectItem(SEQUENCE_ITEMS[idx - 1].id, true);
+          return;
+        }
+
+        if (action === "next" && idx < SEQUENCE_ITEMS.length - 1) {
+          selectItem(SEQUENCE_ITEMS[idx + 1].id, true);
+          return;
+        }
+      }
+
       const selectItemBtn = e.target.closest("[data-select-item]");
       if (selectItemBtn) {
         const itemId = selectItemBtn.getAttribute("data-select-item");
@@ -742,7 +871,18 @@
         state.completedVideos[current.id] = true;
       }
       if (idx >= 0 && idx < SEQUENCE_ITEMS.length - 1) {
-        selectItem(SEQUENCE_ITEMS[idx + 1].id, true);
+        const next = SEQUENCE_ITEMS[idx + 1];
+        if (next.type === "quiz") {
+          selectItem(next.id, false);
+          setTimeout(() => {
+            const inlineQuiz = document.getElementById(`inline-quiz-${next.id}`);
+            if (inlineQuiz) {
+              inlineQuiz.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+          }, 0);
+        } else {
+          selectItem(next.id, true);
+        }
       } else {
         saveState();
         renderAll();
@@ -752,79 +892,6 @@
     // プレイヤー直下：再読み込み
     document.getElementById("btn-reload-video").addEventListener("click", () => {
       renderUpperStage(true);
-    });
-
-    // クイズ選択肢クリック（イベント委譲）
-    document.getElementById("quiz-questions-container").addEventListener("click", (e) => {
-      const choiceBtn = e.target.closest(".quiz-choice-btn");
-      if (!choiceBtn) return;
-      const quizId = choiceBtn.getAttribute("data-quiz-id");
-      const questionId = choiceBtn.getAttribute("data-question-id");
-      const choice = choiceBtn.getAttribute("data-choice");
-
-      if (!state.quizAnswers[quizId]) {
-        state.quizAnswers[quizId] = {};
-      }
-      state.quizAnswers[quizId][questionId] = choice;
-      saveState();
-      renderHeaderProgress();
-      renderUpperStage(false);
-      renderCourseSections();
-    });
-
-    // クイズ上部・下部ボタン群
-    const handleQuizPrev = () => {
-      const idx = SEQUENCE_ITEMS.findIndex((i) => i.id === state.activeItemId);
-      if (idx > 0) {
-        selectItem(SEQUENCE_ITEMS[idx - 1].id, true);
-      }
-    };
-    const btnQuizPrevTop = document.getElementById("btn-quiz-prev-top");
-    if (btnQuizPrevTop) {
-      btnQuizPrevTop.addEventListener("click", handleQuizPrev);
-    }
-    const btnQuizPrev = document.getElementById("btn-quiz-prev");
-    if (btnQuizPrev) {
-      btnQuizPrev.addEventListener("click", handleQuizPrev);
-    }
-
-    document.getElementById("btn-quiz-retry-wrong").addEventListener("click", () => {
-      const current = SEQUENCE_ITEMS.find((i) => i.id === state.activeItemId);
-      if (!current || current.type !== "quiz") return;
-      const quiz = current.quiz;
-      const answers = state.quizAnswers[quiz.id] || {};
-      const wrongQuestionIds = quiz.questions
-        .filter((q) => answers[q.id] && answers[q.id] !== q.correct)
-        .map((q) => q.id);
-
-      if (wrongQuestionIds.length === 0) {
-        state.quizFilterWrongOnly[quiz.id] = true;
-        renderUpperStage(false);
-        return;
-      }
-
-      wrongQuestionIds.forEach((qId) => {
-        delete state.quizAnswers[quiz.id][qId];
-      });
-      state.quizFilterWrongOnly[quiz.id] = false;
-      saveState();
-      renderAll();
-    });
-
-    document.getElementById("btn-quiz-reset-all").addEventListener("click", () => {
-      const current = SEQUENCE_ITEMS.find((i) => i.id === state.activeItemId);
-      if (!current || current.type !== "quiz") return;
-      state.quizAnswers[current.quiz.id] = {};
-      state.quizFilterWrongOnly[current.quiz.id] = false;
-      saveState();
-      renderAll();
-    });
-
-    document.getElementById("btn-quiz-next-section").addEventListener("click", () => {
-      const idx = SEQUENCE_ITEMS.findIndex((i) => i.id === state.activeItemId);
-      if (idx >= 0 && idx < SEQUENCE_ITEMS.length - 1) {
-        selectItem(SEQUENCE_ITEMS[idx + 1].id, true);
-      }
     });
 
     // タイマー操作
