@@ -449,7 +449,7 @@
                   class="btn-row-play"
                   data-select-item="${escapeHtml(v.id)}"
                 >
-                  ▶ 上部で再生
+                  ▶ 再生
                 </button>
                 <a
                   href="${driveInfo.hasUrl ? escapeHtml(driveInfo.viewUrl) : "#"}"
