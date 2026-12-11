@@ -792,6 +792,7 @@ img {
   border-radius: var(--radius-md);
   border: 1px solid var(--border-light);
   cursor: zoom-in;
+  touch-action: pan-x pan-y;
   transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
@@ -887,6 +888,7 @@ img {
   flex: 1;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
   padding: 20px;
   display: block;
   text-align: center;

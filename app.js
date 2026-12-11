@@ -822,7 +822,7 @@
     document.getElementById("btn-timer-toggle").addEventListener("click", toggleTimer);
     document.getElementById("btn-timer-reset").addEventListener("click", resetTimer);
 
-    // 「1. このアプリの使い方」画像の全画面拡大モーダル開閉・クリック位置ズーム・スクロール移動
+    // 「1. このアプリの使い方」画像の全画面拡大モーダル開閉・ピンチアウト拡大・クリック位置ズーム・スクロール移動
     const guideImg = document.getElementById("guide-setup-image");
     const guideHint = document.getElementById("guide-image-hint");
     const imageModal = document.getElementById("guide-image-modal");
@@ -832,8 +832,24 @@
     const zoomModalBtn = document.getElementById("btn-zoom-image-modal");
     const closeModalBtn = document.getElementById("btn-close-image-modal");
 
-    // 画像内の相対座標 (0.0〜1.0) がモーダル表示領域の中央に来るようスクロール位置を調整
-    const scrollModalToPoint = (relX, relY) => {
+    const MIN_MODAL_SCALE = 1;
+    const MAX_MODAL_SCALE = 3.5;
+    const CLICK_ZOOM_SCALE = 2.2;
+    let currentModalScale = 1;
+    let lastPinchEndTime = 0;
+
+    // 全体表示（scale=1）時の基準画像幅を計算
+    const getModalBaseWidth = () => {
+      if (!imageModalBody) return 760;
+      const style = window.getComputedStyle(imageModalBody);
+      const padLeft = parseFloat(style.paddingLeft) || 0;
+      const padRight = parseFloat(style.paddingRight) || 0;
+      const availableWidth = Math.max(240, imageModalBody.clientWidth - padLeft - padRight);
+      return Math.min(availableWidth, 820);
+    };
+
+    // 画像内の相対座標 (0.0〜1.0) が指定した画面座標 (anchorClientX, anchorClientY) またはモーダル中央に来るようスクロール位置を調整
+    const scrollModalToPoint = (relX, relY, anchorClientX, anchorClientY) => {
       if (!imageModalBody || !modalImg) return;
       const clampedX = Math.max(0, Math.min(1, typeof relX === "number" ? relX : 0.5));
       const clampedY = Math.max(0, Math.min(1, typeof relY === "number" ? relY : 0));
@@ -842,46 +858,73 @@
 
       const targetViewportX = imgRect.left + clampedX * imgRect.width;
       const targetViewportY = imgRect.top + clampedY * imgRect.height;
-      const centerViewportX = bodyRect.left + imageModalBody.clientWidth / 2;
-      const centerViewportY = bodyRect.top + imageModalBody.clientHeight / 2;
+      const destViewportX =
+        typeof anchorClientX === "number"
+          ? anchorClientX
+          : bodyRect.left + imageModalBody.clientWidth / 2;
+      const destViewportY =
+        typeof anchorClientY === "number"
+          ? anchorClientY
+          : bodyRect.top + imageModalBody.clientHeight / 2;
 
-      imageModalBody.scrollLeft += targetViewportX - centerViewportX;
-      imageModalBody.scrollTop += targetViewportY - centerViewportY;
+      imageModalBody.scrollLeft += targetViewportX - destViewportX;
+      imageModalBody.scrollTop += targetViewportY - destViewportY;
     };
 
-    // 現在のモーダル表示中央が画像上のどの相対座標 (relX, relY) にあたるかを取得
-    const getCurrentModalCenterRel = () => {
+    // 現在のモーダル表示中央（または指定した画面座標）が画像上のどの相対座標 (relX, relY) にあたるかを取得
+    const getModalPointRel = (clientX, clientY) => {
       if (!imageModalBody || !modalImg) return { relX: 0.5, relY: 0.2 };
       const bodyRect = imageModalBody.getBoundingClientRect();
       const imgRect = modalImg.getBoundingClientRect();
       if (imgRect.width <= 0 || imgRect.height <= 0) return { relX: 0.5, relY: 0.2 };
 
-      const centerViewportX = bodyRect.left + imageModalBody.clientWidth / 2;
-      const centerViewportY = bodyRect.top + imageModalBody.clientHeight / 2;
+      const refX = typeof clientX === "number" ? clientX : bodyRect.left + imageModalBody.clientWidth / 2;
+      const refY = typeof clientY === "number" ? clientY : bodyRect.top + imageModalBody.clientHeight / 2;
       return {
-        relX: Math.max(0, Math.min(1, (centerViewportX - imgRect.left) / imgRect.width)),
-        relY: Math.max(0, Math.min(1, (centerViewportY - imgRect.top) / imgRect.height))
+        relX: Math.max(0, Math.min(1, (refX - imgRect.left) / imgRect.width)),
+        relY: Math.max(0, Math.min(1, (refY - imgRect.top) / imgRect.height))
       };
     };
 
-    const setModalZoom = (zoomed, focusRelX, focusRelY) => {
+    // 指定倍率 (1.0〜3.5) を適用し、基準座標を維持するようスクロールを調整
+    const setModalScale = (nextScale, focusRelX, focusRelY, anchorClientX, anchorClientY) => {
       if (!modalImg || !zoomModalBtn) return;
-      const centerBefore = getCurrentModalCenterRel();
+      const clampedScale = Math.max(
+        MIN_MODAL_SCALE,
+        Math.min(MAX_MODAL_SCALE, typeof nextScale === "number" ? nextScale : 1)
+      );
+      const centerBefore = getModalPointRel(anchorClientX, anchorClientY);
       const targetX = typeof focusRelX === "number" ? focusRelX : centerBefore.relX;
       const targetY = typeof focusRelY === "number" ? focusRelY : centerBefore.relY;
 
-      modalImg.classList.toggle("is-zoomed-xl", zoomed);
-      zoomModalBtn.textContent = zoomed ? "➖ 全体表示に戻す" : "🔍 さらに拡大";
-      if (imageModalTitle) {
-        imageModalTitle.textContent = zoomed
-          ? "🔍 拡大中：上下左右にスクロール・ドラッグして移動できます（再クリックで縮小）"
-          : "🔍 見たい箇所をクリック（タップ）するとその部分が拡大されます";
+      currentModalScale = clampedScale;
+      const isZoomed = currentModalScale > 1.03;
+
+      modalImg.classList.toggle("is-zoomed-xl", isZoomed);
+      if (isZoomed) {
+        const baseWidth = getModalBaseWidth();
+        modalImg.style.width = `${Math.round(baseWidth * currentModalScale)}px`;
+        modalImg.style.maxWidth = "none";
+      } else {
+        modalImg.style.width = "";
+        modalImg.style.maxWidth = "";
       }
 
-      scrollModalToPoint(targetX, targetY);
+      zoomModalBtn.textContent = isZoomed ? "➖ 全体表示に戻す" : "🔍 さらに拡大";
+      if (imageModalTitle) {
+        imageModalTitle.textContent = isZoomed
+          ? `🔍 拡大中（${Math.round(currentModalScale * 100)}%）：1本指（ドラッグ）で移動・2本指ピンチで倍率調整`
+          : "🔍 ピンチアウト（2本指で広げる）または見たい箇所をタップすると拡大できます";
+      }
+
+      scrollModalToPoint(targetX, targetY, anchorClientX, anchorClientY);
     };
 
-    const openGuideImageModal = (initialRelX, initialRelY, startZoomed) => {
+    const setModalZoom = (zoomed, focusRelX, focusRelY) => {
+      setModalScale(zoomed ? CLICK_ZOOM_SCALE : MIN_MODAL_SCALE, focusRelX, focusRelY);
+    };
+
+    const openGuideImageModal = (initialRelX, initialRelY, startZoomedOrScale) => {
       if (!imageModal) return;
       imageModal.classList.remove("hidden");
       document.body.style.overflow = "hidden";
@@ -889,7 +932,13 @@
         imageModalBody.scrollTop = 0;
         imageModalBody.scrollLeft = 0;
       }
-      setModalZoom(Boolean(startZoomed), initialRelX, initialRelY);
+      const initialScale =
+        typeof startZoomedOrScale === "number"
+          ? startZoomedOrScale
+          : startZoomedOrScale
+            ? CLICK_ZOOM_SCALE
+            : MIN_MODAL_SCALE;
+      setModalScale(initialScale, initialRelX, initialRelY);
       if (closeModalBtn) {
         closeModalBtn.focus();
       }
@@ -898,39 +947,98 @@
     const closeGuideImageModal = () => {
       if (!imageModal || imageModal.classList.contains("hidden")) return;
       imageModal.classList.add("hidden");
-      setModalZoom(false, 0.5, 0);
+      setModalScale(MIN_MODAL_SCALE, 0.5, 0);
       document.body.style.overflow = "";
       if (guideImg) {
         guideImg.focus();
       }
     };
 
+    const getTouchDistance = (t0, t1) => Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+    const getTouchMidpoint = (t0, t1) => ({
+      x: (t0.clientX + t1.clientX) / 2,
+      y: (t0.clientY + t1.clientY) / 2
+    });
+
     if (guideImg) {
       guideImg.addEventListener("click", (e) => {
+        if (Date.now() - lastPinchEndTime < 400) return;
         const rect = guideImg.getBoundingClientRect();
         const relX = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0.5;
         const relY = rect.height > 0 ? (e.clientY - rect.top) / rect.height : 0.2;
-        // 虫眼鏡でクリックした箇所を中心に拡大した状態で開く
-        openGuideImageModal(relX, relY, true);
+        // 虫眼鏡でクリック（タップ）した箇所を中心に拡大した状態で開く
+        openGuideImageModal(relX, relY, CLICK_ZOOM_SCALE);
       });
       guideImg.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          openGuideImageModal(0.5, 0.15, true);
+          openGuideImageModal(0.5, 0.15, CLICK_ZOOM_SCALE);
         }
       });
+
+      // 通常表示の画像上で直接2本指ピンチアウトしたときも全画面モーダルを開いて連続拡大
+      let inlinePinchActive = false;
+      let inlineStartDist = 0;
+      let inlinePinchRelX = 0.5;
+      let inlinePinchRelY = 0.2;
+
+      guideImg.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length === 2) {
+            const dist = getTouchDistance(e.touches[0], e.touches[1]);
+            if (dist > 10) {
+              inlinePinchActive = true;
+              inlineStartDist = dist;
+              const mid = getTouchMidpoint(e.touches[0], e.touches[1]);
+              const rect = guideImg.getBoundingClientRect();
+              inlinePinchRelX = rect.width > 0 ? Math.max(0, Math.min(1, (mid.x - rect.left) / rect.width)) : 0.5;
+              inlinePinchRelY = rect.height > 0 ? Math.max(0, Math.min(1, (mid.y - rect.top) / rect.height)) : 0.2;
+            }
+          }
+        },
+        { passive: true }
+      );
+
+      guideImg.addEventListener(
+        "touchmove",
+        (e) => {
+          if (!inlinePinchActive || e.touches.length < 2) return;
+          e.preventDefault();
+          const dist = getTouchDistance(e.touches[0], e.touches[1]);
+          const ratio = inlineStartDist > 0 ? dist / inlineStartDist : 1;
+          const mid = getTouchMidpoint(e.touches[0], e.touches[1]);
+          if (imageModal && imageModal.classList.contains("hidden")) {
+            if (ratio > 1.04) {
+              openGuideImageModal(inlinePinchRelX, inlinePinchRelY, Math.max(1.1, ratio));
+            }
+          } else {
+            setModalScale(ratio, inlinePinchRelX, inlinePinchRelY, mid.x, mid.y);
+          }
+        },
+        { passive: false }
+      );
+
+      const endInlinePinch = () => {
+        if (!inlinePinchActive) return;
+        inlinePinchActive = false;
+        lastPinchEndTime = Date.now();
+      };
+      guideImg.addEventListener("touchend", endInlinePinch);
+      guideImg.addEventListener("touchcancel", endInlinePinch);
     }
+
     if (guideHint) {
       guideHint.addEventListener("click", () => openGuideImageModal(0.5, 0.15, false));
     }
     if (zoomModalBtn) {
       zoomModalBtn.addEventListener("click", () => {
-        const isZoomed = modalImg && modalImg.classList.contains("is-zoomed-xl");
+        const isZoomed = currentModalScale > 1.03;
         setModalZoom(!isZoomed);
       });
     }
 
-    // モーダル内画像のドラッグスクロール＆クリック位置での拡大/縮小切り替え
+    // モーダル内画像の2本指ピンチ拡大縮小・ドラッグスクロール・クリック拡大/縮小切り替え
     let isDraggingModal = false;
     let dragMoved = false;
     let dragStartX = 0;
@@ -938,9 +1046,108 @@
     let dragStartScrollLeft = 0;
     let dragStartScrollTop = 0;
 
+    let modalPinchActive = false;
+    let modalPinchStartDist = 0;
+    let modalPinchStartScale = 1;
+    let modalPinchRelX = 0.5;
+    let modalPinchRelY = 0.5;
+    let gestureStartScale = 1;
+    let gestureRelX = 0.5;
+    let gestureRelY = 0.5;
+
+    if (imageModal) {
+      // iPad Safariでモーダルヘッダーごとブラウザズームされるのを防ぎ、タッチ外のトラックパッドピンチ等にも対応
+      imageModal.addEventListener(
+        "gesturestart",
+        (e) => {
+          e.preventDefault();
+          gestureStartScale = currentModalScale;
+          const rel = getModalPointRel(e.clientX, e.clientY);
+          gestureRelX = rel.relX;
+          gestureRelY = rel.relY;
+        },
+        { passive: false }
+      );
+      imageModal.addEventListener(
+        "gesturechange",
+        (e) => {
+          e.preventDefault();
+          if (modalPinchActive) return;
+          if (typeof e.scale === "number" && e.scale > 0) {
+            setModalScale(gestureStartScale * e.scale, gestureRelX, gestureRelY, e.clientX, e.clientY);
+          }
+        },
+        { passive: false }
+      );
+      imageModal.addEventListener(
+        "gestureend",
+        (e) => {
+          e.preventDefault();
+          lastPinchEndTime = Date.now();
+        },
+        { passive: false }
+      );
+    }
+
     if (imageModalBody) {
+      imageModalBody.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length === 2) {
+            const dist = getTouchDistance(e.touches[0], e.touches[1]);
+            if (dist > 10) {
+              modalPinchActive = true;
+              modalPinchStartDist = dist;
+              modalPinchStartScale = currentModalScale;
+              const mid = getTouchMidpoint(e.touches[0], e.touches[1]);
+              const rel = getModalPointRel(mid.x, mid.y);
+              modalPinchRelX = rel.relX;
+              modalPinchRelY = rel.relY;
+            }
+          }
+        },
+        { passive: true }
+      );
+
+      imageModalBody.addEventListener(
+        "touchmove",
+        (e) => {
+          if (!modalPinchActive || e.touches.length < 2) return;
+          e.preventDefault();
+          const dist = getTouchDistance(e.touches[0], e.touches[1]);
+          if (modalPinchStartDist <= 0) return;
+          const nextScale = modalPinchStartScale * (dist / modalPinchStartDist);
+          const mid = getTouchMidpoint(e.touches[0], e.touches[1]);
+          setModalScale(nextScale, modalPinchRelX, modalPinchRelY, mid.x, mid.y);
+        },
+        { passive: false }
+      );
+
+      const handleModalTouchEnd = (e) => {
+        if (!modalPinchActive) return;
+        if (!e.touches || e.touches.length < 2) {
+          modalPinchActive = false;
+          lastPinchEndTime = Date.now();
+        }
+      };
+      imageModalBody.addEventListener("touchend", handleModalTouchEnd);
+      imageModalBody.addEventListener("touchcancel", handleModalTouchEnd);
+
+      // トラックパッドでのピンチ操作 (ctrlKey + wheel) にも対応
+      imageModalBody.addEventListener(
+        "wheel",
+        (e) => {
+          if (!e.ctrlKey) return;
+          e.preventDefault();
+          const rel = getModalPointRel(e.clientX, e.clientY);
+          const zoomFactor = Math.exp(-e.deltaY * 0.01);
+          setModalScale(currentModalScale * zoomFactor, rel.relX, rel.relY, e.clientX, e.clientY);
+        },
+        { passive: false }
+      );
+
       imageModalBody.addEventListener("mousedown", (e) => {
-        if (!modalImg || !modalImg.classList.contains("is-zoomed-xl")) return;
+        if (!modalImg || currentModalScale <= 1.03) return;
         if (e.button !== 0) return;
         isDraggingModal = true;
         dragMoved = false;
@@ -972,6 +1179,7 @@
       });
 
       imageModalBody.addEventListener("click", (e) => {
+        if (Date.now() - lastPinchEndTime < 400) return;
         if (dragMoved) {
           dragMoved = false;
           return;
@@ -985,6 +1193,7 @@
     if (modalImg) {
       modalImg.addEventListener("click", (e) => {
         e.stopPropagation();
+        if (Date.now() - lastPinchEndTime < 400) return;
         if (dragMoved) {
           dragMoved = false;
           return;
@@ -992,7 +1201,7 @@
         const rect = modalImg.getBoundingClientRect();
         const relX = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0.5;
         const relY = rect.height > 0 ? (e.clientY - rect.top) / rect.height : 0.5;
-        const isZoomed = modalImg.classList.contains("is-zoomed-xl");
+        const isZoomed = currentModalScale > 1.03;
         setModalZoom(!isZoomed, relX, relY);
       });
     }
