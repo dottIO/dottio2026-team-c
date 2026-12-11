@@ -303,7 +303,9 @@
       renderQuizQuestions(quiz);
 
       const btnQuizPrev = document.getElementById("btn-quiz-prev");
-      btnQuizPrev.disabled = !prevItem;
+      if (btnQuizPrev) btnQuizPrev.disabled = !prevItem;
+      const btnQuizPrevTop = document.getElementById("btn-quiz-prev-top");
+      if (btnQuizPrevTop) btnQuizPrevTop.disabled = !prevItem;
 
       const btnQuizNext = document.getElementById("btn-quiz-next-section");
       if (nextItem) {
@@ -761,13 +763,21 @@
       renderCourseSections();
     });
 
-    // クイズ下部ボタン群
-    document.getElementById("btn-quiz-prev").addEventListener("click", () => {
+    // クイズ上部・下部ボタン群
+    const handleQuizPrev = () => {
       const idx = SEQUENCE_ITEMS.findIndex((i) => i.id === state.activeItemId);
       if (idx > 0) {
         selectItem(SEQUENCE_ITEMS[idx - 1].id, true);
       }
-    });
+    };
+    const btnQuizPrevTop = document.getElementById("btn-quiz-prev-top");
+    if (btnQuizPrevTop) {
+      btnQuizPrevTop.addEventListener("click", handleQuizPrev);
+    }
+    const btnQuizPrev = document.getElementById("btn-quiz-prev");
+    if (btnQuizPrev) {
+      btnQuizPrev.addEventListener("click", handleQuizPrev);
+    }
 
     document.getElementById("btn-quiz-retry-wrong").addEventListener("click", () => {
       const current = SEQUENCE_ITEMS.find((i) => i.id === state.activeItemId);
@@ -811,19 +821,6 @@
     // タイマー操作
     document.getElementById("btn-timer-toggle").addEventListener("click", toggleTimer);
     document.getElementById("btn-timer-reset").addEventListener("click", resetTimer);
-
-    // 学習履歴初期化
-    document.getElementById("btn-reset-all-progress").addEventListener("click", () => {
-      if (window.confirm("動画の視聴完了記録とクイズの回答履歴をすべてリセットしますか？")) {
-        localStorage.removeItem(COURSE_STATE_KEY);
-        state.completedVideos = {};
-        state.quizAnswers = {};
-        state.quizFilterWrongOnly = {};
-        state.activeItemId = "01";
-        resetTimer();
-        renderAll();
-      }
-    });
   }
 
   // 初期化実行

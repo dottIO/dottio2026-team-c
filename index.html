@@ -80,6 +80,12 @@
 
       <!-- 中項目実践クイズ表示枠（クイズ選択時に表示） -->
       <div id="quiz-stage-view" class="quiz-stage-view hidden">
+        <div class="quiz-header-bar">
+          <button type="button" class="btn-control btn-secondary" id="btn-quiz-prev-top">
+            ◀ セクションの動画へ戻る
+          </button>
+        </div>
+
         <div class="quiz-intro-bar">
           <p class="quiz-subtitle" id="quiz-subtitle"></p>
           <div class="quiz-score-status" id="quiz-score-status"></div>
@@ -137,35 +143,12 @@
             <!-- GUIDE-01: 4ステップ操作手順 -->
             <div class="guide-block">
               <h3 class="guide-block-title">📖 1. このアプリの使い方（4ステップで進める学習の流れ）</h3>
-              <div class="steps-grid">
-                <div class="step-card">
-                  <div class="step-num">Step 1</div>
-                  <div class="step-body">
-                    <strong>イヤホンを接続し音量を調整</strong>
-                    <p>有線イヤホンを奥まで差し込み、聞き取りやすい音量に調整します。</p>
-                  </div>
-                </div>
-                <div class="step-card">
-                  <div class="step-num">Step 2</div>
-                  <div class="step-body">
-                    <strong>[▶ 上部で再生] で動画を視聴</strong>
-                    <p>下のリストから見たい項目のボタンを押すと、画面上部で動画が再生されます（動画内の1問クイズも頭の中で考えましょう）。</p>
-                  </div>
-                </div>
-                <div class="step-card">
-                  <div class="step-num">Step 3</div>
-                  <div class="step-body">
-                    <strong>「視聴完了にして次へ」を押す</strong>
-                    <p>1本見終わるごとにプレイヤー下の完了ボタンを押すと、進捗が記録されて次の動画へ進みます。</p>
-                  </div>
-                </div>
-                <div class="step-card">
-                  <div class="step-num">Step 4</div>
-                  <div class="step-body">
-                    <strong>各部の「🎓 実践理解度クイズ」を解く</strong>
-                    <p>第1部〜第3部の最後にある4択クイズをタップで回答し、解説を読んで判断のポイントを定着させます。</p>
-                  </div>
-                </div>
+              <div class="guide-image-wrap">
+                <img
+                  src="./images/setup-guide.jpeg"
+                  alt="1. このアプリの使い方（4ステップで進める学習の流れ）：STEP 1 イヤホンを接続し音量を調整、STEP 2 上部で再生で動画を視聴、STEP 3 視聴完了にして次へを押す、STEP 4 各部の実践理解度クイズを解く"
+                  class="guide-setup-image"
+                >
               </div>
             </div>
 
@@ -216,13 +199,6 @@
       </div>
     </section>
   </main>
-
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <span>dott AI School - 生成AIパスポート 第3章「AIエージェント」学習ポータル</span>
-      <button type="button" class="btn-reset-progress" id="btn-reset-all-progress">学習履歴を初期化する</button>
-    </div>
-  </footer>
 
   <script src="./data.js"></script>
   <script src="./app.js"></script>
