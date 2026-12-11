@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AIエージェント完全マスター講座 | dott AI School</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- ① トップヘッダーバー -->
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="brand-area">
+        <span class="brand-icon" aria-hidden="true">🎓</span>
+        <h1 class="course-title">AIエージェント完全マスター講座</h1>
+      </div>
+
+      <div class="header-stats">
+        <div class="progress-summary" aria-live="polite">
+          <div class="progress-text">
+            <span>進捗: <strong id="completed-count">0</strong>/20動画完了 (<span id="completed-percent">0</span>%)</span>
+            <span class="divider">|</span>
+            <span>クイズ: <strong id="quiz-completed-count">0</strong>/3部完了</span>
+            <span class="divider">|</span>
+            <span>残り視聴: 約<strong id="remaining-minutes">42</strong>分</span>
+          </div>
+          <div class="progress-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-container">
+            <div class="progress-bar-fill" id="progress-bar-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="timer-box">
+          <span class="timer-icon" aria-hidden="true">⏱</span>
+          <span class="timer-display" id="timer-display">60:00</span>
+          <button type="button" class="btn-timer" id="btn-timer-toggle" title="タイマーの開始・一時停止">開始</button>
+          <button type="button" class="btn-timer btn-timer-reset" id="btn-timer-reset" title="タイマーを60分に戻す">リセット</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- ② ブラウザ上部：メイン再生ステージ（動画プレイヤー / 中項目実践クイズ） -->
+    <section class="upper-stage" id="upper-stage" aria-label="学習ステージ">
+      <div class="stage-header">
+        <div class="stage-badge-row">
+          <span class="stage-section-badge" id="stage-section-badge">セクション1（第1部）：AIエージェントとは</span>
+          <span class="stage-status-badge" id="stage-status-badge">未完了</span>
+        </div>
+        <h2 class="stage-title" id="stage-title">再生中：01 AIエージェントの定義</h2>
+      </div>
+
+      <!-- 動画プレイヤー表示枠 -->
+      <div id="video-stage-view">
+        <div class="player-wrapper" id="player-wrapper">
+          <!-- Googleドライブ埋め込み iframe または未設定時プレースホルダーが描画されます -->
+        </div>
+
+        <!-- プレイヤー直下操作バー -->
+        <div class="player-controls-bar">
+          <div class="nav-buttons-group">
+            <button type="button" class="btn-control btn-secondary" id="btn-prev-item">
+              ◀ 前の動画
+            </button>
+            <button type="button" class="btn-control btn-primary" id="btn-complete-next">
+              ✓ 視聴完了にして次の動画へ ▶
+            </button>
+          </div>
+
+          <div class="utility-buttons-group">
+            <button type="button" class="btn-control btn-outline" id="btn-reload-video">
+              🔄 再読み込み
+            </button>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-control btn-outline" id="btn-open-external">
+              ↗ 別タブで直接動画を開く
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中項目実践クイズ表示枠（クイズ選択時に表示） -->
+      <div id="quiz-stage-view" class="quiz-stage-view hidden">
+        <div class="quiz-intro-bar">
+          <p class="quiz-subtitle" id="quiz-subtitle"></p>
+          <div class="quiz-score-status" id="quiz-score-status"></div>
+        </div>
+
+        <div id="quiz-questions-container" class="quiz-questions-container">
+          <!-- 4択問題リストがJSで描画されます -->
+        </div>
+
+        <div class="quiz-footer-bar">
+          <button type="button" class="btn-control btn-secondary" id="btn-quiz-prev">
+            ◀ セクションの動画へ戻る
+          </button>
+          <div class="quiz-footer-actions">
+            <button type="button" class="btn-control btn-outline" id="btn-quiz-retry-wrong">
+              🔄 間違えた問題だけ解き直す
+            </button>
+            <button type="button" class="btn-control btn-outline" id="btn-quiz-reset-all">
+              すべて最初から解き直す
+            </button>
+            <button type="button" class="btn-control btn-primary" id="btn-quiz-next-section">
+              次のセクションへ進む ▶
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ③ ブラウザ下部：「コースの内容」（Udemy風アコーディオンリスト・全4セクション） -->
+    <section class="course-content-section" aria-label="コースの内容">
+      <div class="course-content-header">
+        <div>
+          <h2 class="section-heading">コースの内容</h2>
+          <p class="course-meta">4セクション • 20本の動画 + 3つの実践理解度クイズ • 合計約42分</p>
+        </div>
+        <div class="course-header-actions">
+          <button type="button" class="btn-text-action" id="btn-expand-all">すべて展開</button>
+          <span class="divider">|</span>
+          <button type="button" class="btn-text-action" id="btn-collapse-all">すべて折りたたむ</button>
+        </div>
+      </div>
+
+      <div class="accordion-list" id="accordion-list">
+        <!-- セクション0：はじめに（このアプリの使い方・動画視聴環境の準備） -->
+        <div class="accordion-item is-open" data-section-id="sec0">
+          <button type="button" class="accordion-header" aria-expanded="true">
+            <div class="accordion-title-wrap">
+              <span class="accordion-chevron" aria-hidden="true">▼</span>
+              <span class="accordion-title">はじめに（このアプリの使い方・視聴環境の準備）</span>
+            </div>
+            <span class="accordion-meta">2項目 • 学習を始める前に確認</span>
+          </button>
+
+          <div class="accordion-body">
+            <!-- GUIDE-01: 4ステップ操作手順 -->
+            <div class="guide-block">
+              <h3 class="guide-block-title">📖 1. このアプリの使い方（4ステップで進める学習の流れ）</h3>
+              <div class="steps-grid">
+                <div class="step-card">
+                  <div class="step-num">Step 1</div>
+                  <div class="step-body">
+                    <strong>イヤホンを接続し音量を調整</strong>
+                    <p>有線イヤホンを奥まで差し込み、聞き取りやすい音量に調整します。</p>
+                  </div>
+                </div>
+                <div class="step-card">
+                  <div class="step-num">Step 2</div>
+                  <div class="step-body">
+                    <strong>[▶ 上部で再生] で動画を視聴</strong>
+                    <p>下のリストから見たい項目のボタンを押すと、画面上部で動画が再生されます（動画内の1問クイズも頭の中で考えましょう）。</p>
+                  </div>
+                </div>
+                <div class="step-card">
+                  <div class="step-num">Step 3</div>
+                  <div class="step-body">
+                    <strong>「視聴完了にして次へ」を押す</strong>
+                    <p>1本見終わるごとにプレイヤー下の完了ボタンを押すと、進捗が記録されて次の動画へ進みます。</p>
+                  </div>
+                </div>
+                <div class="step-card">
+                  <div class="step-num">Step 4</div>
+                  <div class="step-body">
+                    <strong>各部の「🎓 実践理解度クイズ」を解く</strong>
+                    <p>第1部〜第3部の最後にある4択クイズをタップで回答し、解説を読んで判断のポイントを定着させます。</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- GUIDE-02: 端末別の視聴環境準備・トラブル対処ガイド -->
+            <div class="guide-block">
+              <h3 class="guide-block-title">🎧 2. 動画視聴環境の準備・トラブル対処ガイド（お使いの端末を選択）</h3>
+              <div class="device-tabs" role="tablist" aria-label="端末別ガイド">
+                <button type="button" class="device-tab active" role="tab" aria-selected="true" data-device="ipad">
+                  📱 iPad（第8世代 Safari）
+                </button>
+                <button type="button" class="device-tab" role="tab" aria-selected="false" data-device="mac">
+                  💻 Mac
+                </button>
+                <button type="button" class="device-tab" role="tab" aria-selected="false" data-device="windows">
+                  🖥️ Windows
+                </button>
+              </div>
+
+              <div class="device-panel active" id="panel-ipad" role="tabpanel">
+                <ul class="trouble-list">
+                  <li><strong>🔇 音が出ない・小さいとき：</strong> iPad本体の側面（右上）にある物理音量ボタンで音量を上げてください。イヤホン端子がカチッと奥まで刺さっているか確認してください。</li>
+                  <li><strong>🔍 画面を大きく見たいとき：</strong> iPadを横向きに回転させ、動画プレイヤー右下の全画面表示アイコンをタップすると文字がくっきり読めます。</li>
+                  <li><strong>🔄 再生が止まる・読み込めないとき：</strong> プレイヤー下の <strong>[🔄 再読み込み]</strong> を押すか、<strong>[↗ 別タブで直接動画を開く]</strong> をタップして視聴してください（それでも解決しない技術トラブルは運営スタッフへお声がけください）。</li>
+                </ul>
+              </div>
+
+              <div class="device-panel" id="panel-mac" role="tabpanel">
+                <ul class="trouble-list">
+                  <li><strong>🔇 音が出ない・小さいとき：</strong> メニューバー右上の「サウンド（スピーカーアイコン）」またはシステム設定から、出力先が「ヘッドフォン（外部ヘッドフォン）」になっているか確認してください。</li>
+                  <li><strong>🔍 画面を大きく見たいとき：</strong> 動画プレイヤー右下の全画面ボタンを押すか、ブラウザの表示倍率（Command + <code>+</code>）で調整してください。</li>
+                  <li><strong>🔄 再生が止まる・読み込めないとき：</strong> プレイヤー下の <strong>[🔄 再読み込み]</strong> または <strong>[↗ 別タブで直接動画を開く]</strong> をクリックしてください。</li>
+                </ul>
+              </div>
+
+              <div class="device-panel" id="panel-windows" role="tabpanel">
+                <ul class="trouble-list">
+                  <li><strong>🔇 音が出ない・小さいとき：</strong> 画面右下のタスクバーにあるスピーカーアイコンをクリックし、出力デバイスが接続したイヤホン（ヘッドホン）になっているか確認してください。</li>
+                  <li><strong>🔍 画面を大きく見たいとき：</strong> 動画プレイヤー右下の全画面ボタンを押すか、ブラウザの表示倍率（Ctrl + <code>+</code>）で調整してください。</li>
+                  <li><strong>🔄 再生が止まる・読み込めないとき：</strong> プレイヤー下の <strong>[🔄 再読み込み]</strong> または <strong>[↗ 別タブで直接動画を開く]</strong> をクリックしてください。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- セクション1〜3は data.js から動的にレンダリングされます -->
+        <div id="dynamic-sections-container"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>dott AI School - 生成AIパスポート 第3章「AIエージェント」学習ポータル</span>
+      <button type="button" class="btn-reset-progress" id="btn-reset-all-progress">学習履歴を初期化する</button>
+    </div>
+  </footer>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
