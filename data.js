@@ -34,7 +34,7 @@ const DRIVE_VIDEOS = {
 const COURSE_SECTIONS = [
   {
     id: "sec1",
-    partLabel: "セクション1（第1部）",
+  partLabel: "セクション1",
     title: "AIエージェントとは",
     videos: [
       { id: "01", title: "AIエージェントの定義", duration: "02:00", durationSec: 120 },
@@ -138,15 +138,11 @@ const COURSE_SECTIONS = [
   },
   {
     id: "sec2",
-    partLabel: "セクション2（第2部）",
+  partLabel: "セクション2",
     title: "AIエージェントの仕組み",
     videos: [
-      { id: "07", title: "生成AIを中核とした構成", duration: "02:00", durationSec: 120 },
-      { id: "08", title: "タスク分解と計画", duration: "02:00", durationSec: 120 },
-      { id: "09", title: "ツール実行", duration: "02:15", durationSec: 135 },
-      { id: "10", title: "記憶（メモリ）とコンテキスト管理", duration: "02:15", durationSec: 135 },
-      { id: "11", title: "コンテキストエンジニアリング", duration: "02:00", durationSec: 120 },
-      { id: "12", title: "推論と行動のフィードバックループ", duration: "02:10", durationSec: 130 }
+      { id: "07", title: "LLMを中核とした構成・タスク分解と計画・ツール実行", duration: "06:15", durationSec: 375 },
+      { id: "08", title: "記憶（メモリ）とコンテキスト管理・コンテキストエンジニアリング・推論と行動のフィードバックループ", duration: "06:25", durationSec: 385 }
     ],
     quiz: {
       id: "Q2",
@@ -242,7 +238,7 @@ const COURSE_SECTIONS = [
   },
   {
     id: "sec3",
-    partLabel: "セクション3（第3部）",
+  partLabel: "セクション3",
     title: "AIエージェントのリスク・安全性・評価",
     videos: [
       { id: "13", title: "権限の過剰付与のリスク", duration: "02:00", durationSec: 120 },
