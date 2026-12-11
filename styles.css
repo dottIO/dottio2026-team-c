@@ -1116,6 +1116,31 @@ img {
   text-align: right;
 }
 
+.subtle-channel-promo {
+  margin: 8px 0 14px;
+  text-align: center;
+  font-size: 0.78rem;
+  color: #9ca3af;
+}
+
+.subtle-channel-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.74rem;
+  color: #b6bec8;
+}
+
+.subtle-channel-promo a {
+  color: #9ca3af;
+  text-decoration: none;
+  border-bottom: 1px dotted #d1d5db;
+}
+
+.subtle-channel-promo a:hover {
+  color: #6b7280;
+  border-bottom-color: #9ca3af;
+}
+
 /* --------------------------------------------------------------------------
    フッター
    -------------------------------------------------------------------------- */
