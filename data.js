@@ -188,8 +188,8 @@ const COURSE_SECTIONS = [
   partLabel: "セクション2",
     title: "AIエージェントの仕組み",
     videos: [
-      { id: "06", title: "LLMを中核とした構成・タスク分解と計画・ツール実行", duration: "06:15", durationSec: 375 },
-      { id: "07", title: "記憶（メモリ）とコンテキスト管理・コンテキストエンジニアリング・推論と行動のフィードバックループ", duration: "06:25", durationSec: 385 }
+      { id: "06", title: "生成AIを中核とした構成・タスク分解と計画・ツール実行", duration: "06:15", durationSec: 375 },
+      { id: "07", title: "コンテキスト、推論、フィードバックループ", duration: "06:25", durationSec: 385 }
     ],
     quiz: {
       id: "Q2",
