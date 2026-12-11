@@ -4,7 +4,7 @@
  * - FR-01〜04: Udemy「コースの内容」4セクション構成＋ブラウザ上部再生＋はじめにガイド
  * - FR-05〜06: 進捗バー・残り時間・60分学習タイマー＋localStorage自動保存
  * - FR-07: Googleドライブ /preview 埋め込み＋再読み込み＋ /view 別タブ直リンク
- * - FR-08〜09: 中項目別（第1〜3部）実践理解度クイズ＋即時解説＋間違えた問題のみ再挑戦
+ * - FR-08〜09: 中項目別（第1〜3部）実践理解度クイズ＋即時解説
  */
 
 (function () {
@@ -43,7 +43,6 @@
     activeItemId: "01",
     completedVideos: {}, // { "01": true, ... }
     quizAnswers: {}, // { "Q1": { "q1-1": "B", ... }, ... }
-    quizFilterWrongOnly: {}, // { "Q1": false, ... }
     openSections: { sec0: true, sec1: true, sec2: true, sec3: true },
     timerRemainingSec: INITIAL_TIMER_SEC,
     timerRunning: false
@@ -333,34 +332,10 @@
   function renderQuizQuestions(quiz) {
     const container = document.getElementById("quiz-questions-container");
     const answers = state.quizAnswers[quiz.id] || {};
-    const wrongOnly = Boolean(state.quizFilterWrongOnly[quiz.id]);
 
-    const targetQuestions = wrongOnly
-      ? quiz.questions.filter((q) => answers[q.id] && answers[q.id] !== q.correct)
-      : quiz.questions;
-
-    if (wrongOnly && targetQuestions.length === 0) {
-      container.innerHTML = `
-        <div class="quiz-card">
-          <p class="quiz-question-text">🎉 現在、間違えている問題はありません！</p>
-          <button type="button" class="btn-control btn-secondary" id="btn-show-all-questions">
-            全${quiz.questions.length}問を表示する
-          </button>
-        </div>
-      `;
-      const showAllBtn = document.getElementById("btn-show-all-questions");
-      if (showAllBtn) {
-        showAllBtn.addEventListener("click", () => {
-          state.quizFilterWrongOnly[quiz.id] = false;
-          renderUpperStage(false);
-        });
-      }
-      return;
-    }
-
-    container.innerHTML = targetQuestions
-      .map((q) => {
-        const originalIdx = quiz.questions.findIndex((item) => item.id === q.id) + 1;
+    container.innerHTML = quiz.questions
+      .map((q, idx) => {
+        const originalIdx = idx + 1;
         const selected = answers[q.id] || null;
         const isCorrect = selected === q.correct;
 
@@ -788,34 +763,10 @@
       btnQuizPrev.addEventListener("click", handleQuizPrev);
     }
 
-    document.getElementById("btn-quiz-retry-wrong").addEventListener("click", () => {
-      const current = SEQUENCE_ITEMS.find((i) => i.id === state.activeItemId);
-      if (!current || current.type !== "quiz") return;
-      const quiz = current.quiz;
-      const answers = state.quizAnswers[quiz.id] || {};
-      const wrongQuestionIds = quiz.questions
-        .filter((q) => answers[q.id] && answers[q.id] !== q.correct)
-        .map((q) => q.id);
-
-      if (wrongQuestionIds.length === 0) {
-        state.quizFilterWrongOnly[quiz.id] = true;
-        renderUpperStage(false);
-        return;
-      }
-
-      wrongQuestionIds.forEach((qId) => {
-        delete state.quizAnswers[quiz.id][qId];
-      });
-      state.quizFilterWrongOnly[quiz.id] = false;
-      saveState();
-      renderAll();
-    });
-
     document.getElementById("btn-quiz-reset-all").addEventListener("click", () => {
       const current = SEQUENCE_ITEMS.find((i) => i.id === state.activeItemId);
       if (!current || current.type !== "quiz") return;
       state.quizAnswers[current.quiz.id] = {};
-      state.quizFilterWrongOnly[current.quiz.id] = false;
       saveState();
       renderAll();
     });
