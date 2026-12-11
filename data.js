@@ -9,11 +9,11 @@
  */
 
 const DRIVE_VIDEOS = {
-  "01": "", // 01 AIエージェントの定義
-  "02": "", // 02 従来の生成AIとの違い
-  "03": "", // 03 ワークフロー型エージェントと自律型エージェント
-  "04": "", // 04 AIエージェントが注目される背景
-  "05": "", // 05 自律性のレベル
+  "01": "https://drive.google.com/file/d/1z9u7mq09wdc39vf_qK1N__SbA8fbjouf/view?usp=drive_link", // 01 AIエージェントの定義
+  "02": "https://drive.google.com/file/d/13IHyR-NfK52Ba_hwHOZzqBkGtFLeb8sg/view?usp=drive_link", // 02 従来の生成AIとの違い
+  "03": "https://drive.google.com/file/d/1pGo-1QGIA0qeILyDI-vAHw-rw4qMm6GM/view?usp=drive_link", // 03 ワークフロー型エージェントと自律型エージェント
+  "04": "https://drive.google.com/file/d/1SH-IEqeH6eNYZCtu4QB9Uqk9Fcp9ciaJ/view?usp=drive_link", // 04 AIエージェントが注目される背景
+  "05": "https://drive.google.com/file/d/1xNzB1hy1QY3ElJtCJ20A6RDKJSUt836V/view?usp=drive_link", // 05 自律性のレベル
   "06": "", // 06 AIエージェントの役割
   "07": "", // 07 生成AIを中核とした構成
   "08": "", // 08 タスク分解と計画
